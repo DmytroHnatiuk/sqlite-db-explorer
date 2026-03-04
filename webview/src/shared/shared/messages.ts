@@ -98,4 +98,5 @@ export type WebviewMessage =
   | { type: 'dropIndex'; requestId: string; name: string }
   | { type: 'exportData'; requestId: string; format: 'csv' | 'json' | 'sql'; table?: string; sql?: string }
   | { type: 'importData'; requestId: string; format: 'csv' | 'json'; table: string; data: string }
-  | { type: 'refreshSchema' };
+  | { type: 'refreshSchema' }
+  | { type: 'webviewReady' };

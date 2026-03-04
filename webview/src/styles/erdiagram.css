@@ -1,4 +1,4 @@
-.er-diagram { height: 100%; width: 100%; }
+.er-diagram { flex: 1; min-height: 0; width: 100%; }
 
 .er-diagram__node {
   background: var(--vscode-editor-background);

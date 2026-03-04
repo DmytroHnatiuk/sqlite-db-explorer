@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Toolbar } from './components/Toolbar';
 import { Sidebar } from './components/Sidebar';
 import { DataGrid } from './components/DataGrid';
@@ -5,7 +6,7 @@ import { SqlEditor } from './components/SqlEditor';
 import { SchemaManager } from './components/SchemaManager';
 import { ERDiagram } from './components/ERDiagram';
 import { useDatabaseStore } from './stores/databaseStore';
-import { useExtensionMessage } from './hooks/useExtension';
+import { useExtensionMessage, sendMessage } from './hooks/useExtension';
 import './styles/app.css';
 
 export function App() {
@@ -33,12 +34,25 @@ export function App() {
     }
   });
 
+  useEffect(() => {
+    sendMessage({ type: 'webviewReady' });
+  }, []);
+
+  const error = useDatabaseStore(s => s.error);
+  const dbPath = useDatabaseStore(s => s.dbPath);
+
   return (
     <div className="app">
       <Toolbar />
+      {error && !dbPath && (
+        <div className="app__error">{error}</div>
+      )}
       <div className="main">
         <Sidebar />
         <div className="content">
+          {error && dbPath && (
+            <div className="content__error">{error}</div>
+          )}
           {viewMode === 'data' && !selectedTable && (
             <div className="content__empty">Select a table from the sidebar</div>
           )}

@@ -1,4 +1,4 @@
-.schema { display: flex; flex-direction: column; height: 100%; padding: 16px; overflow: auto; }
+.schema { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 16px; overflow-y: auto; }
 
 .schema__header {
   display: flex; align-items: center; gap: 8px; margin-bottom: 16px;

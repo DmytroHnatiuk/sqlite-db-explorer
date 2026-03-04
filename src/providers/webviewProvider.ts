@@ -38,16 +38,23 @@ export class SQLiteEditorProvider implements vscode.CustomReadonlyEditorProvider
       ],
     };
 
-    webviewPanel.webview.html = this.getHtml(webviewPanel.webview);
-
     let conn: DatabaseConnection;
     try {
       conn = DatabaseConnection.open(dbPath);
     } catch (err) {
-      this.postMessage(webviewPanel.webview, {
-        type: 'error',
-        message: `Failed to open database: ${err}`,
-      });
+      webviewPanel.webview.onDidReceiveMessage(
+        (message: WebviewMessage) => {
+          if (message.type === 'webviewReady') {
+            this.postMessage(webviewPanel.webview, {
+              type: 'error',
+              message: `Failed to open database: ${err}`,
+            });
+          }
+        },
+        undefined,
+        []
+      );
+      webviewPanel.webview.html = this.getHtml(webviewPanel.webview);
       return;
     }
 
@@ -56,13 +63,26 @@ export class SQLiteEditorProvider implements vscode.CustomReadonlyEditorProvider
     const mutator = new DataMutator(conn);
     const modifier = new SchemaModifier(conn);
 
-    this.sendSchema(webviewPanel.webview, inspector, dbPath);
-
     webviewPanel.webview.onDidReceiveMessage(
-      (message: WebviewMessage) => this.handleMessage(message, webviewPanel.webview, executor, mutator, modifier, inspector, dbPath),
+      (message: WebviewMessage) => {
+        if (message.type === 'webviewReady') {
+          try {
+            this.sendSchema(webviewPanel.webview, inspector, dbPath);
+          } catch (err) {
+            this.postMessage(webviewPanel.webview, {
+              type: 'error',
+              message: `Failed to load schema: ${err}`,
+            });
+          }
+          return;
+        }
+        this.handleMessage(message, webviewPanel.webview, executor, mutator, modifier, inspector, dbPath);
+      },
       undefined,
       []
     );
+
+    webviewPanel.webview.html = this.getHtml(webviewPanel.webview);
 
     webviewPanel.onDidDispose(() => {
       conn.close();

@@ -54,7 +54,8 @@
     "lint": "eslint src --ext ts,tsx",
     "test": "vitest run",
     "test:watch": "vitest",
-    "prebuild:webview": "cp -r src/shared webview/src/shared"
+    "prebuild:webview": "cp -r src/shared webview/src/shared",
+    "postinstall": "npx @electron/rebuild -o better-sqlite3"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.0.3",
