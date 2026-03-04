@@ -1,0 +1,14 @@
+.sql-editor { display: flex; flex-direction: column; height: 100%; }
+.sql-editor__input { display: flex; flex-direction: column; border-bottom: 1px solid var(--vscode-panel-border); }
+.sql-editor__textarea {
+  background: var(--vscode-editor-background); color: var(--vscode-editor-foreground);
+  border: none; padding: 12px; font-family: var(--vscode-editor-font-family);
+  font-size: var(--vscode-editor-font-size); resize: vertical; min-height: 120px;
+  outline: none;
+}
+.sql-editor__actions { display: flex; gap: 8px; padding: 6px 12px; background: var(--vscode-editorGroupHeader-tabsBackground); }
+.sql-editor__error {
+  padding: 8px 12px; background: var(--vscode-inputValidation-errorBackground);
+  color: var(--vscode-inputValidation-errorForeground); border-bottom: 1px solid var(--vscode-inputValidation-errorBorder);
+}
+.sql-editor__results { flex: 1; overflow: auto; }

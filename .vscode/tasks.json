@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build for electron",
+      "type": "shell",
+      "command": "npm run build:ext && cd webview && npm run build && cd .. && npx electron-rebuild --version 39.3.0",
+      "group": "build",
+      "problemMatcher": []
+    }
+  ]
+}

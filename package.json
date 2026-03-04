@@ -1,0 +1,71 @@
+{
+  "name": "sqlite-db-explorer",
+  "displayName": "SQLite DB Explorer",
+  "description": "Professional SQLite database viewer and editor for VS Code",
+  "version": "0.0.1",
+  "publisher": "sqlite-db-explorer",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:sqliteExplorer.openDatabase",
+    "onCustomEditor:sqliteExplorer.databaseEditor"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "sqliteExplorer.openDatabase",
+        "title": "SQLite: Open Database"
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "sqliteExplorer.databaseEditor",
+        "displayName": "SQLite DB Explorer",
+        "selector": [
+          {
+            "filenamePattern": "*.db"
+          },
+          {
+            "filenamePattern": "*.sqlite"
+          },
+          {
+            "filenamePattern": "*.sqlite3"
+          },
+          {
+            "filenamePattern": "*.s3db"
+          }
+        ],
+        "priority": "option"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "npm run build:ext && npm run build:webview",
+    "build:ext": "node esbuild.config.mjs --production",
+    "build:webview": "cd webview && npm run build",
+    "watch:ext": "node esbuild.config.mjs --watch",
+    "watch:webview": "cd webview && npm run dev",
+    "lint": "eslint src --ext ts,tsx",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prebuild:webview": "cp -r src/shared webview/src/shared"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^4.0.3",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.20.0",
+    "typescript": "^5.3.3",
+    "vitest": "^1.2.0"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.6.2"
+  }
+}

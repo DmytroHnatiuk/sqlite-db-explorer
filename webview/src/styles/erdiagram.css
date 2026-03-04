@@ -1,0 +1,50 @@
+.er-diagram { height: 100%; width: 100%; }
+
+.er-diagram__node {
+  background: var(--vscode-editor-background);
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 4px;
+  min-width: 180px;
+  font-size: 12px;
+}
+
+.er-diagram__node-header {
+  padding: 6px 10px;
+  font-weight: 600;
+  background: var(--vscode-editorGroupHeader-tabsBackground);
+  border-bottom: 1px solid var(--vscode-panel-border);
+  border-radius: 4px 4px 0 0;
+  cursor: pointer;
+}
+
+.er-diagram__node-header:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.er-diagram__node-column {
+  padding: 3px 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+}
+
+.er-diagram__node-column:last-child {
+  border-bottom: none;
+}
+
+.er-diagram__col-name { flex: 1; }
+
+.er-diagram__col-type {
+  color: var(--vscode-descriptionForeground);
+  font-size: 11px;
+}
+
+.er-diagram__pk {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--vscode-badge-foreground);
+  background: var(--vscode-badge-background);
+  padding: 0 4px;
+  border-radius: 2px;
+}

@@ -1,0 +1,200 @@
+import * as vscode from 'vscode';
+import * as path from 'path';
+import { DatabaseConnection } from '../database/connection';
+import { SchemaInspector } from '../database/schema';
+import { QueryExecutor } from '../database/query';
+import { DataMutator } from '../database/mutations';
+import { SchemaModifier } from '../database/schemaModifier';
+import type { WebviewMessage, ExtensionMessage } from '../shared/messages';
+
+export class SQLiteEditorProvider implements vscode.CustomReadonlyEditorProvider {
+  public static readonly viewType = 'sqliteExplorer.databaseEditor';
+
+  constructor(private readonly context: vscode.ExtensionContext) {}
+
+  static register(context: vscode.ExtensionContext): vscode.Disposable {
+    const provider = new SQLiteEditorProvider(context);
+    return vscode.window.registerCustomEditorProvider(
+      SQLiteEditorProvider.viewType,
+      provider,
+      { webviewOptions: { retainContextWhenHidden: true } }
+    );
+  }
+
+  async openCustomDocument(uri: vscode.Uri): Promise<vscode.CustomDocument> {
+    return { uri, dispose: () => {} };
+  }
+
+  async resolveCustomEditor(
+    document: vscode.CustomDocument,
+    webviewPanel: vscode.WebviewPanel
+  ): Promise<void> {
+    const dbPath = document.uri.fsPath;
+
+    webviewPanel.webview.options = {
+      enableScripts: true,
+      localResourceRoots: [
+        vscode.Uri.joinPath(this.context.extensionUri, 'webview', 'dist'),
+      ],
+    };
+
+    webviewPanel.webview.html = this.getHtml(webviewPanel.webview);
+
+    let conn: DatabaseConnection;
+    try {
+      conn = DatabaseConnection.open(dbPath);
+    } catch (err) {
+      this.postMessage(webviewPanel.webview, {
+        type: 'error',
+        message: `Failed to open database: ${err}`,
+      });
+      return;
+    }
+
+    const inspector = new SchemaInspector(conn);
+    const executor = new QueryExecutor(conn);
+    const mutator = new DataMutator(conn);
+    const modifier = new SchemaModifier(conn);
+
+    this.sendSchema(webviewPanel.webview, inspector, dbPath);
+
+    webviewPanel.webview.onDidReceiveMessage(
+      (message: WebviewMessage) => this.handleMessage(message, webviewPanel.webview, executor, mutator, modifier, inspector, dbPath),
+      undefined,
+      []
+    );
+
+    webviewPanel.onDidDispose(() => {
+      conn.close();
+    });
+  }
+
+  private handleMessage(
+    message: WebviewMessage,
+    webview: vscode.Webview,
+    executor: QueryExecutor,
+    mutator: DataMutator,
+    modifier: SchemaModifier,
+    inspector: SchemaInspector,
+    dbPath: string
+  ): void {
+    try {
+      switch (message.type) {
+        case 'getTableData': {
+          const result = executor.getTableData(message.table, {
+            page: message.page,
+            pageSize: message.pageSize,
+            sort: message.sort,
+            filters: message.filters,
+          });
+          this.postMessage(webview, {
+            type: 'tableData',
+            requestId: message.requestId,
+            data: result,
+            page: message.page,
+            pageSize: message.pageSize,
+          });
+          break;
+        }
+        case 'executeQuery': {
+          const result = executor.executeQuery(message.sql);
+          this.postMessage(webview, {
+            type: 'queryResult',
+            requestId: message.requestId,
+            data: result,
+          });
+          break;
+        }
+        case 'updateRows': {
+          mutator.applyChanges(message.changes);
+          this.postMessage(webview, {
+            type: 'queryResult',
+            requestId: message.requestId,
+            data: { columns: [], rows: [], totalRows: 0, executionTime: 0 },
+          });
+          break;
+        }
+        case 'createTable': {
+          modifier.createTable(message.definition);
+          this.sendSchema(webview, inspector, dbPath);
+          break;
+        }
+        case 'alterTable': {
+          modifier.alterTable(message.table, message.changes);
+          this.sendSchema(webview, inspector, dbPath);
+          break;
+        }
+        case 'dropTable': {
+          modifier.dropTable(message.table);
+          this.sendSchema(webview, inspector, dbPath);
+          break;
+        }
+        case 'createIndex': {
+          modifier.createIndex(message.name, message.table, message.columns, message.unique);
+          this.sendSchema(webview, inspector, dbPath);
+          break;
+        }
+        case 'dropIndex': {
+          modifier.dropIndex(message.name);
+          this.sendSchema(webview, inspector, dbPath);
+          break;
+        }
+        case 'refreshSchema': {
+          this.sendSchema(webview, inspector, dbPath);
+          break;
+        }
+      }
+    } catch (err) {
+      this.postMessage(webview, {
+        type: 'error',
+        requestId: (message as any).requestId,
+        message: `${err}`,
+      });
+    }
+  }
+
+  private sendSchema(webview: vscode.Webview, inspector: SchemaInspector, dbPath: string): void {
+    this.postMessage(webview, {
+      type: 'databaseOpened',
+      dbPath,
+      tables: [...inspector.getTables(), ...inspector.getViews()],
+      indexes: inspector.getIndexes(),
+      foreignKeys: inspector.getForeignKeys(),
+    });
+  }
+
+  private postMessage(webview: vscode.Webview, message: ExtensionMessage): void {
+    webview.postMessage(message);
+  }
+
+  private getHtml(webview: vscode.Webview): string {
+    const distUri = vscode.Uri.joinPath(this.context.extensionUri, 'webview', 'dist');
+    const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(distUri, 'assets', 'index.js'));
+    const styleUri = webview.asWebviewUri(vscode.Uri.joinPath(distUri, 'assets', 'index.css'));
+    const nonce = getNonce();
+
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}'; font-src ${webview.cspSource};">
+  <link rel="stylesheet" href="${styleUri}">
+  <title>SQLite DB Explorer</title>
+</head>
+<body>
+  <div id="root"></div>
+  <script nonce="${nonce}" src="${scriptUri}"></script>
+</body>
+</html>`;
+  }
+}
+
+function getNonce(): string {
+  let text = '';
+  const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  for (let i = 0; i < 32; i++) {
+    text += possible.charAt(Math.floor(Math.random() * possible.length));
+  }
+  return text;
+}
