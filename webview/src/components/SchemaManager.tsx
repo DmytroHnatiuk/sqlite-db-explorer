@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useDatabaseStore } from '../stores/databaseStore';
 import { sendMessage, generateRequestId } from '../hooks/useExtension';
 import type { TableDefinition } from '../shared/messages';
@@ -23,6 +23,7 @@ function emptyColumn(): ColumnDef {
 export function SchemaManager() {
   const tables = useDatabaseStore(s => s.tables);
   const indexes = useDatabaseStore(s => s.indexes);
+  const foreignKeys = useDatabaseStore(s => s.foreignKeys);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newTableName, setNewTableName] = useState('');
   const [newColumns, setNewColumns] = useState<ColumnDef[]>([emptyColumn()]);
@@ -30,9 +31,43 @@ export function SchemaManager() {
   const tableItems = tables.filter(t => t.type === 'table');
   const viewItems = tables.filter(t => t.type === 'view');
 
+  // Build a set of unique columns from indexes for badge display
+  const uniqueColumns = useMemo(() => {
+    const set = new Set<string>();
+    for (const idx of indexes) {
+      if (idx.unique && idx.columns.length === 1) {
+        set.add(`${idx.tableName}.${idx.columns[0]}`);
+      }
+    }
+    return set;
+  }, [indexes]);
+
+  // Group foreign keys by source table
+  const fksByTable = useMemo(() => {
+    const map = new Map<string, typeof foreignKeys>();
+    for (const fk of foreignKeys) {
+      const list = map.get(fk.fromTable) ?? [];
+      list.push(fk);
+      map.set(fk.fromTable, list);
+    }
+    return map;
+  }, [foreignKeys]);
+
   const handleDropTable = (name: string) => {
     if (confirm(`Drop table "${name}"? This cannot be undone.`)) {
       sendMessage({ type: 'dropTable', requestId: generateRequestId(), table: name });
+    }
+  };
+
+  const handleDropView = (name: string) => {
+    if (confirm(`Drop view "${name}"? This cannot be undone.`)) {
+      sendMessage({ type: 'dropView', requestId: generateRequestId(), name });
+    }
+  };
+
+  const handleDropIndex = (name: string) => {
+    if (confirm(`Drop index "${name}"? This cannot be undone.`)) {
+      sendMessage({ type: 'dropIndex', requestId: generateRequestId(), name });
     }
   };
 
@@ -68,60 +103,91 @@ export function SchemaManager() {
   const addColumn = () => setNewColumns(prev => [...prev, emptyColumn()]);
   const removeColumn = (index: number) => setNewColumns(prev => prev.filter((_, i) => i !== index));
 
+  if (tableItems.length === 0 && viewItems.length === 0) {
+    return (
+      <div className="schema">
+        <div className="schema__header">
+          <span className="schema__title">Schema</span>
+          <button className="schema__btn" onClick={() => setShowCreateDialog(true)}>+ New Table</button>
+        </div>
+        <div className="schema__empty">No tables or views found in this database.</div>
+      </div>
+    );
+  }
+
   return (
     <div className="schema">
       <div className="schema__header">
-        <span className="schema__title">Schema</span>
+        <span className="schema__title">Tables</span>
+        <span className="schema__count">{tableItems.length}</span>
         <button className="schema__btn" onClick={() => setShowCreateDialog(true)}>+ New Table</button>
       </div>
 
-      {tableItems.map(table => (
-        <div key={table.name} className="schema__table-info">
-          <div className="schema__table-header">
-            <span>{table.name} ({table.rowCount} rows)</span>
-            <button className="schema__btn schema__btn--danger" onClick={() => handleDropTable(table.name)}>Drop</button>
-          </div>
-          <table className="schema__columns">
-            <thead>
-              <tr>
-                <th>Column</th>
-                <th>Type</th>
-                <th>Constraints</th>
-                <th>Default</th>
-              </tr>
-            </thead>
-            <tbody>
-              {table.columns.map(col => (
-                <tr key={col.name}>
-                  <td>{col.name}</td>
-                  <td>{col.type}</td>
-                  <td>
-                    {col.pk && <span className="schema__badge schema__badge--pk">PK</span>}
-                    {col.notnull && <span className="schema__badge schema__badge--nn">NOT NULL</span>}
-                  </td>
-                  <td>{col.defaultValue ?? ''}</td>
+      {tableItems.map(table => {
+        const tableFks = fksByTable.get(table.name) ?? [];
+        return (
+          <div key={table.name} className="schema__table-info">
+            <div className="schema__table-header">
+              <span>{table.name}</span>
+              <span className="schema__row-count">{table.rowCount} rows</span>
+              <button className="schema__btn schema__btn--danger" onClick={() => handleDropTable(table.name)}>Drop</button>
+            </div>
+            <table className="schema__columns">
+              <thead>
+                <tr>
+                  <th>Column</th>
+                  <th>Type</th>
+                  <th>Constraints</th>
+                  <th>Default</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ))}
+              </thead>
+              <tbody>
+                {table.columns.map(col => (
+                  <tr key={col.name}>
+                    <td>{col.name}</td>
+                    <td><code className="schema__type">{col.type}</code></td>
+                    <td>
+                      {col.pk && <span className="schema__badge schema__badge--pk">PK</span>}
+                      {col.notnull && <span className="schema__badge schema__badge--nn">NOT NULL</span>}
+                      {uniqueColumns.has(`${table.name}.${col.name}`) && <span className="schema__badge schema__badge--uq">UNIQUE</span>}
+                      {tableFks.some(fk => fk.fromColumn === col.name) && <span className="schema__badge schema__badge--fk">FK</span>}
+                    </td>
+                    <td>{col.defaultValue ?? ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {tableFks.length > 0 && (
+              <div className="schema__fk-section">
+                <div className="schema__fk-title">Foreign Keys</div>
+                {tableFks.map((fk, i) => (
+                  <div key={i} className="schema__fk-item">
+                    {fk.fromColumn} &rarr; {fk.toTable}.{fk.toColumn}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
 
       {viewItems.length > 0 && (
         <>
-          <div className="schema__header" style={{ marginTop: 8 }}>
+          <div className="schema__header schema__header--section">
             <span className="schema__title">Views</span>
+            <span className="schema__count">{viewItems.length}</span>
           </div>
           {viewItems.map(view => (
             <div key={view.name} className="schema__table-info">
               <div className="schema__table-header">
                 <span>{view.name}</span>
+                <button className="schema__btn schema__btn--danger" onClick={() => handleDropView(view.name)}>Drop</button>
               </div>
               <table className="schema__columns">
                 <thead><tr><th>Column</th><th>Type</th></tr></thead>
                 <tbody>
                   {view.columns.map(col => (
-                    <tr key={col.name}><td>{col.name}</td><td>{col.type}</td></tr>
+                    <tr key={col.name}><td>{col.name}</td><td><code className="schema__type">{col.type}</code></td></tr>
                   ))}
                 </tbody>
               </table>
@@ -132,13 +198,19 @@ export function SchemaManager() {
 
       {indexes.length > 0 && (
         <>
-          <div className="schema__header" style={{ marginTop: 8 }}>
+          <div className="schema__header schema__header--section">
             <span className="schema__title">Indexes</span>
+            <span className="schema__count">{indexes.length}</span>
           </div>
           {indexes.map(idx => (
             <div key={idx.name} className="schema__table-info">
               <div className="schema__table-header">
-                <span>{idx.name} on {idx.tableName} ({idx.columns.join(', ')}){idx.unique ? ' UNIQUE' : ''}</span>
+                <span>
+                  {idx.name}
+                  {idx.unique && <span className="schema__badge schema__badge--uq" style={{ marginLeft: 8 }}>UNIQUE</span>}
+                </span>
+                <span className="schema__row-count">on {idx.tableName} ({idx.columns.join(', ')})</span>
+                <button className="schema__btn schema__btn--danger" onClick={() => handleDropIndex(idx.name)}>Drop</button>
               </div>
             </div>
           ))}

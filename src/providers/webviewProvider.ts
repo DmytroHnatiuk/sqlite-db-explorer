@@ -1,5 +1,4 @@
 import * as vscode from 'vscode';
-import * as path from 'path';
 import { DatabaseConnection } from '../database/connection';
 import { SchemaInspector } from '../database/schema';
 import { QueryExecutor } from '../database/query';
@@ -146,6 +145,11 @@ export class SQLiteEditorProvider implements vscode.CustomReadonlyEditorProvider
         }
         case 'dropTable': {
           modifier.dropTable(message.table);
+          this.sendSchema(webview, inspector, dbPath);
+          break;
+        }
+        case 'dropView': {
+          modifier.dropView(message.name);
           this.sendSchema(webview, inspector, dbPath);
           break;
         }

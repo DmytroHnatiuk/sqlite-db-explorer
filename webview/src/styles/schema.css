@@ -1,22 +1,53 @@
-.schema { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 16px; overflow-y: auto; }
+.schema { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 16px; overflow-y: auto; gap: 0; }
 
 .schema__header {
-  display: flex; align-items: center; gap: 8px; margin-bottom: 16px;
+  display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
 }
 
-.schema__title { font-size: 16px; font-weight: 600; }
+.schema__header--section {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--vscode-panel-border);
+}
+
+.schema__title { font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+.schema__count {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: var(--vscode-badge-background);
+  color: var(--vscode-badge-foreground);
+  margin-right: auto;
+}
+
+.schema__empty {
+  display: flex; align-items: center; justify-content: center;
+  flex: 1; color: var(--vscode-descriptionForeground);
+}
 
 .schema__table-info {
   border: 1px solid var(--vscode-panel-border);
-  border-radius: 4px; margin-bottom: 16px; overflow: hidden;
+  border-radius: 4px; margin-bottom: 12px; overflow: hidden;
 }
 
 .schema__table-header {
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; align-items: center; gap: 8px;
   padding: 8px 12px;
   background: var(--vscode-editorGroupHeader-tabsBackground);
   border-bottom: 1px solid var(--vscode-panel-border);
   font-weight: 600;
+}
+
+.schema__row-count {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.schema__table-header .schema__btn {
+  flex-shrink: 0;
 }
 
 .schema__columns {
@@ -27,11 +58,26 @@
   padding: 6px 10px; text-align: left;
   background: var(--vscode-editorGroupHeader-tabsBackground);
   border-bottom: 1px solid var(--vscode-panel-border);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: var(--vscode-descriptionForeground);
 }
 
 .schema__columns td {
   padding: 4px 10px;
   border-bottom: 1px solid var(--vscode-panel-border);
+}
+
+.schema__columns tr:last-child td {
+  border-bottom: none;
+}
+
+.schema__type {
+  font-size: 11px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--vscode-textCodeBlock-background);
 }
 
 .schema__badge {
@@ -42,6 +88,30 @@
 .schema__badge--pk { background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); }
 .schema__badge--nn { background: var(--vscode-statusBarItem-warningBackground); color: var(--vscode-statusBarItem-warningForeground); }
 .schema__badge--uq { background: var(--vscode-statusBarItem-prominentBackground); color: var(--vscode-statusBarItem-prominentForeground); }
+.schema__badge--fk {
+  background: var(--vscode-editorInfo-background, rgba(0, 120, 212, 0.2));
+  color: var(--vscode-editorInfo-foreground, #3794ff);
+}
+
+.schema__fk-section {
+  padding: 6px 12px;
+  background: var(--vscode-editorGroupHeader-tabsBackground);
+  border-top: 1px solid var(--vscode-panel-border);
+  font-size: 11px;
+}
+
+.schema__fk-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: var(--vscode-descriptionForeground);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.schema__fk-item {
+  padding: 2px 0;
+  color: var(--vscode-foreground);
+}
 
 .schema__btn {
   background: var(--vscode-button-background);

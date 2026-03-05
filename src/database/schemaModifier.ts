@@ -26,6 +26,10 @@ export class SchemaModifier {
     this.conn.getDb().exec(`DROP TABLE IF EXISTS "${name}"`);
   }
 
+  dropView(name: string): void {
+    this.conn.getDb().exec(`DROP VIEW IF EXISTS "${name}"`);
+  }
+
   alterTable(table: string, changes: SchemaChange[]): void {
     const db = this.conn.getDb();
     for (const change of changes) {
