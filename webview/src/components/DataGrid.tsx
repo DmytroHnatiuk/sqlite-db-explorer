@@ -1,10 +1,25 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useState, useRef, useMemo } from 'react';
 import { useDatabaseStore } from '../stores/databaseStore';
 import { sendMessage, generateRequestId } from '../hooks/useExtension';
+import type { RowChange } from '../shared/messages';
 import '../styles/datagrid.css';
+
+interface CellEdit {
+  rowIndex: number;
+  column: string;
+  value: unknown;
+}
+
+interface NewRow {
+  id: number;
+  data: Record<string, unknown>;
+}
+
+let newRowCounter = 0;
 
 export function DataGrid() {
   const selectedTable = useDatabaseStore(s => s.selectedTable);
+  const tables = useDatabaseStore(s => s.tables);
   const tableData = useDatabaseStore(s => s.tableData);
   const currentPage = useDatabaseStore(s => s.currentPage);
   const pageSize = useDatabaseStore(s => s.pageSize);
@@ -15,6 +30,26 @@ export function DataGrid() {
   const setSort = useDatabaseStore(s => s.setSort);
   const setPage = useDatabaseStore(s => s.setPage);
   const setPageSize = useDatabaseStore(s => s.setPageSize);
+
+  const [edits, setEdits] = useState<CellEdit[]>([]);
+  const [editingCell, setEditingCell] = useState<{ rowIndex: number; column: string } | null>(null);
+  const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
+  const [newRows, setNewRows] = useState<NewRow[]>([]);
+  const [deletedRows, setDeletedRows] = useState<Set<number>>(new Set());
+  const editInputRef = useRef<HTMLInputElement>(null);
+
+  const tableInfo = useMemo(() => {
+    return tables.find(t => t.name === selectedTable);
+  }, [tables, selectedTable]);
+
+  const isView = tableInfo?.type === 'view';
+
+  const pkColumns = useMemo(() => {
+    if (!tableInfo) return [];
+    return tableInfo.columns.filter(c => c.pk).map(c => c.name);
+  }, [tableInfo]);
+
+  const hasPk = pkColumns.length > 0;
 
   const fetchData = useCallback(() => {
     if (!selectedTable) return;
@@ -31,6 +66,198 @@ export function DataGrid() {
   }, [selectedTable, currentPage, pageSize, sort, filters]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  // Clear edits when table or page changes
+  useEffect(() => {
+    discardChanges();
+  }, [selectedTable, currentPage]);
+
+  const hasChanges = edits.length > 0 || newRows.length > 0 || deletedRows.size > 0;
+
+  const discardChanges = () => {
+    setEdits([]);
+    setEditingCell(null);
+    setSelectedRows(new Set());
+    setNewRows([]);
+    setDeletedRows(new Set());
+  };
+
+  const getEditedValue = (rowIndex: number, column: string): unknown | undefined => {
+    const edit = edits.find(e => e.rowIndex === rowIndex && e.column === column);
+    return edit?.value;
+  };
+
+  const getCellValue = (rowIndex: number, column: string): unknown => {
+    const edited = getEditedValue(rowIndex, column);
+    if (edited !== undefined) return edited;
+    if (!tableData) return '';
+    const row = tableData.rows[rowIndex] as Record<string, unknown>;
+    return row?.[column];
+  };
+
+  const isCellEdited = (rowIndex: number, column: string): boolean => {
+    return edits.some(e => e.rowIndex === rowIndex && e.column === column);
+  };
+
+  const startEditing = (rowIndex: number, column: string) => {
+    if (isView || !hasPk) return;
+    setEditingCell({ rowIndex, column });
+  };
+
+  const commitEdit = (rowIndex: number, column: string, rawValue: string) => {
+    if (!tableData) return;
+    const row = tableData.rows[rowIndex] as Record<string, unknown>;
+    const originalValue = row[column];
+
+    let value: unknown = rawValue;
+    if (rawValue === '') value = null;
+    else if (rawValue === 'NULL') value = null;
+    else if (!isNaN(Number(rawValue)) && rawValue.trim() !== '') value = Number(rawValue);
+
+    if (value === originalValue || (value === null && originalValue === null)) {
+      // No change, remove any previous edit for this cell
+      setEdits(prev => prev.filter(e => !(e.rowIndex === rowIndex && e.column === column)));
+    } else {
+      setEdits(prev => {
+        const filtered = prev.filter(e => !(e.rowIndex === rowIndex && e.column === column));
+        return [...filtered, { rowIndex, column, value }];
+      });
+    }
+    setEditingCell(null);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent, rowIndex: number, column: string) => {
+    if (e.key === 'Enter') {
+      commitEdit(rowIndex, column, (e.target as HTMLInputElement).value);
+    } else if (e.key === 'Escape') {
+      setEditingCell(null);
+    }
+  };
+
+  const toggleRowSelection = (rowIndex: number) => {
+    setSelectedRows(prev => {
+      const next = new Set(prev);
+      if (next.has(rowIndex)) next.delete(rowIndex);
+      else next.add(rowIndex);
+      return next;
+    });
+  };
+
+  const toggleAllRows = () => {
+    if (!tableData) return;
+    if (selectedRows.size === tableData.rows.length) {
+      setSelectedRows(new Set());
+    } else {
+      setSelectedRows(new Set(tableData.rows.map((_, i) => i)));
+    }
+  };
+
+  const markSelectedForDeletion = () => {
+    setDeletedRows(prev => {
+      const next = new Set(prev);
+      selectedRows.forEach(i => next.add(i));
+      return next;
+    });
+    setSelectedRows(new Set());
+  };
+
+  const addNewRow = () => {
+    if (!tableData || isView) return;
+    const emptyRow: Record<string, unknown> = {};
+    for (const col of tableData.columns) {
+      emptyRow[col] = null;
+    }
+    setNewRows(prev => [...prev, { id: ++newRowCounter, data: emptyRow }]);
+  };
+
+  const updateNewRowCell = (newRowId: number, column: string, rawValue: string) => {
+    setNewRows(prev => prev.map(nr => {
+      if (nr.id !== newRowId) return nr;
+      let value: unknown = rawValue;
+      if (rawValue === '' || rawValue === 'NULL') value = null;
+      else if (!isNaN(Number(rawValue)) && rawValue.trim() !== '') value = Number(rawValue);
+      return { ...nr, data: { ...nr.data, [column]: value } };
+    }));
+  };
+
+  const removeNewRow = (newRowId: number) => {
+    setNewRows(prev => prev.filter(nr => nr.id !== newRowId));
+  };
+
+  const saveChanges = () => {
+    if (!tableData || !selectedTable) return;
+
+    const changes: RowChange[] = [];
+
+    // Collect updates (edits to existing rows)
+    const editsByRow = new Map<number, Record<string, unknown>>();
+    for (const edit of edits) {
+      if (deletedRows.has(edit.rowIndex)) continue; // skip edits on deleted rows
+      if (!editsByRow.has(edit.rowIndex)) editsByRow.set(edit.rowIndex, {});
+      editsByRow.get(edit.rowIndex)![edit.column] = edit.value;
+    }
+
+    for (const [rowIndex, changedCols] of editsByRow) {
+      const row = tableData.rows[rowIndex] as Record<string, unknown>;
+      const primaryKey: Record<string, unknown> = {};
+      for (const pk of pkColumns) {
+        primaryKey[pk] = row[pk];
+      }
+      changes.push({
+        type: 'update',
+        table: selectedTable,
+        primaryKey,
+        changes: changedCols,
+      });
+    }
+
+    // Collect deletes
+    for (const rowIndex of deletedRows) {
+      const row = tableData.rows[rowIndex] as Record<string, unknown>;
+      const primaryKey: Record<string, unknown> = {};
+      for (const pk of pkColumns) {
+        primaryKey[pk] = row[pk];
+      }
+      changes.push({
+        type: 'delete',
+        table: selectedTable,
+        primaryKey,
+      });
+    }
+
+    // Collect inserts
+    for (const newRow of newRows) {
+      const nonNullData: Record<string, unknown> = {};
+      for (const [key, val] of Object.entries(newRow.data)) {
+        if (val !== null) nonNullData[key] = val;
+      }
+      if (Object.keys(nonNullData).length > 0) {
+        changes.push({
+          type: 'insert',
+          table: selectedTable,
+          primaryKey: {},
+          row: nonNullData,
+        });
+      }
+    }
+
+    if (changes.length === 0) {
+      discardChanges();
+      return;
+    }
+
+    sendMessage({ type: 'updateRows', requestId: generateRequestId(), changes });
+    discardChanges();
+    // Re-fetch data after a short delay to allow the write to complete
+    setTimeout(() => fetchData(), 100);
+  };
+
+  useEffect(() => {
+    if (editingCell && editInputRef.current) {
+      editInputRef.current.focus();
+      editInputRef.current.select();
+    }
+  }, [editingCell]);
 
   if (!tableData) return <div className="content__empty">{loading ? 'Loading...' : 'No data'}</div>;
 
@@ -57,18 +284,54 @@ export function DataGrid() {
     return sort.direction === 'asc' ? ' \u25B2' : ' \u25BC';
   };
 
+  const canEdit = !isView && hasPk;
+
   return (
     <div className="datagrid">
       <div className="datagrid__toolbar">
         <strong>{selectedTable}</strong>
         <span style={{ opacity: 0.6 }}>{tableData.totalRows} rows</span>
         <span style={{ opacity: 0.6 }}>({tableData.executionTime.toFixed(1)}ms)</span>
+
+        {!canEdit && !isView && (
+          <span className="datagrid__warning">No primary key — editing disabled</span>
+        )}
+
+        <div className="datagrid__toolbar-spacer" />
+
+        {canEdit && (
+          <>
+            <button className="datagrid__action-btn" onClick={addNewRow}>+ Add Row</button>
+            {selectedRows.size > 0 && (
+              <button className="datagrid__action-btn datagrid__action-btn--danger" onClick={markSelectedForDeletion}>
+                Delete ({selectedRows.size})
+              </button>
+            )}
+          </>
+        )}
+
+        {hasChanges && (
+          <>
+            <button className="datagrid__action-btn datagrid__action-btn--save" onClick={saveChanges}>Save</button>
+            <button className="datagrid__action-btn" onClick={discardChanges}>Discard</button>
+          </>
+        )}
       </div>
 
       <div className="datagrid__table-wrap">
         <table className="datagrid__table">
           <thead>
             <tr>
+              {canEdit && (
+                <th className="datagrid__checkbox-col" onClick={toggleAllRows}>
+                  <input
+                    type="checkbox"
+                    checked={tableData.rows.length > 0 && selectedRows.size === tableData.rows.length}
+                    onChange={toggleAllRows}
+                    readOnly
+                  />
+                </th>
+              )}
               {tableData.columns.map(col => (
                 <th key={col} onClick={() => handleSort(col)}>
                   {col}{sortIndicator(col)}
@@ -77,10 +340,65 @@ export function DataGrid() {
             </tr>
           </thead>
           <tbody>
-            {tableData.rows.map((row, i) => (
-              <tr key={i}>
+            {tableData.rows.map((row, rowIdx) => {
+              const isDeleted = deletedRows.has(rowIdx);
+              return (
+                <tr key={rowIdx} className={isDeleted ? 'datagrid__row--deleted' : ''}>
+                  {canEdit && (
+                    <td className="datagrid__checkbox-col">
+                      <input
+                        type="checkbox"
+                        checked={selectedRows.has(rowIdx)}
+                        onChange={() => toggleRowSelection(rowIdx)}
+                      />
+                    </td>
+                  )}
+                  {tableData.columns.map(col => {
+                    const isEditing = editingCell?.rowIndex === rowIdx && editingCell?.column === col;
+                    const edited = isCellEdited(rowIdx, col);
+                    const cellValue = getCellValue(rowIdx, col);
+
+                    return (
+                      <td
+                        key={col}
+                        className={`${edited ? 'datagrid__cell--edited' : ''} ${canEdit ? 'datagrid__cell--editable' : ''}`}
+                        onDoubleClick={() => startEditing(rowIdx, col)}
+                      >
+                        {isEditing ? (
+                          <input
+                            ref={editInputRef}
+                            className="datagrid__cell-input"
+                            defaultValue={cellValue === null ? '' : String(cellValue)}
+                            onBlur={(e) => commitEdit(rowIdx, col, e.target.value)}
+                            onKeyDown={(e) => handleKeyDown(e, rowIdx, col)}
+                          />
+                        ) : (
+                          renderCell(cellValue)
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+
+            {/* New rows */}
+            {newRows.map(newRow => (
+              <tr key={`new-${newRow.id}`} className="datagrid__row--new">
+                {canEdit && (
+                  <td className="datagrid__checkbox-col">
+                    <button className="datagrid__remove-btn" onClick={() => removeNewRow(newRow.id)} title="Remove">×</button>
+                  </td>
+                )}
                 {tableData.columns.map(col => (
-                  <td key={col}>{renderCell((row as Record<string, unknown>)[col])}</td>
+                  <td key={col} className="datagrid__cell--edited">
+                    <input
+                      className="datagrid__cell-input"
+                      placeholder="NULL"
+                      defaultValue=""
+                      onBlur={(e) => updateNewRowCell(newRow.id, col, e.target.value)}
+                    />
+                  </td>
                 ))}
               </tr>
             ))}

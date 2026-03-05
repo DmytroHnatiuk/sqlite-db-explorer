@@ -127,10 +127,11 @@ export class SQLiteEditorProvider implements vscode.CustomReadonlyEditorProvider
         case 'updateRows': {
           mutator.applyChanges(message.changes);
           this.postMessage(webview, {
-            type: 'queryResult',
+            type: 'rowsUpdated',
             requestId: message.requestId,
-            data: { columns: [], rows: [], totalRows: 0, executionTime: 0 },
+            count: message.changes.length,
           });
+          this.sendSchema(webview, inspector, dbPath);
           break;
         }
         case 'createTable': {
