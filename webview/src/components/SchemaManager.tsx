@@ -126,43 +126,39 @@ export function SchemaManager() {
       {tableItems.map(table => {
         const tableFks = fksByTable.get(table.name) ?? [];
         return (
-          <div key={table.name} className="schema__table-info">
-            <div className="schema__table-header">
-              <span>{table.name}</span>
-              <span className="schema__row-count">{table.rowCount} rows</span>
+          <div key={table.name} className="schema__card">
+            <div className="schema__card-header">
+              <span className="schema__card-name">{table.name}</span>
+              <span className="schema__card-meta">{table.rowCount} rows · {table.columns.length} columns</span>
               <button className="schema__btn schema__btn--danger" onClick={() => handleDropTable(table.name)}>Drop</button>
             </div>
-            <table className="schema__columns">
-              <thead>
-                <tr>
-                  <th>Column</th>
-                  <th>Type</th>
-                  <th>Constraints</th>
-                  <th>Default</th>
-                </tr>
-              </thead>
-              <tbody>
-                {table.columns.map(col => (
-                  <tr key={col.name}>
-                    <td>{col.name}</td>
-                    <td><code className="schema__type">{col.type}</code></td>
-                    <td>
-                      {col.pk && <span className="schema__badge schema__badge--pk">PK</span>}
-                      {col.notnull && <span className="schema__badge schema__badge--nn">NOT NULL</span>}
-                      {uniqueColumns.has(`${table.name}.${col.name}`) && <span className="schema__badge schema__badge--uq">UNIQUE</span>}
-                      {tableFks.some(fk => fk.fromColumn === col.name) && <span className="schema__badge schema__badge--fk">FK</span>}
-                    </td>
-                    <td>{col.defaultValue ?? ''}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="schema__card-body">
+              <div className="schema__row schema__row--header">
+                <span className="schema__cell schema__cell--name">Column</span>
+                <span className="schema__cell schema__cell--type">Type</span>
+                <span className="schema__cell schema__cell--constraints">Constraints</span>
+                <span className="schema__cell schema__cell--default">Default</span>
+              </div>
+              {table.columns.map(col => (
+                <div key={col.name} className="schema__row">
+                  <span className="schema__cell schema__cell--name">{col.name}</span>
+                  <span className="schema__cell schema__cell--type"><code>{col.type}</code></span>
+                  <span className="schema__cell schema__cell--constraints">
+                    {col.pk && <span className="schema__badge schema__badge--pk">PK</span>}
+                    {col.notnull && <span className="schema__badge schema__badge--nn">NOT NULL</span>}
+                    {uniqueColumns.has(`${table.name}.${col.name}`) && <span className="schema__badge schema__badge--uq">UNIQUE</span>}
+                    {tableFks.some(fk => fk.fromColumn === col.name) && <span className="schema__badge schema__badge--fk">FK</span>}
+                  </span>
+                  <span className="schema__cell schema__cell--default">{col.defaultValue ?? ''}</span>
+                </div>
+              ))}
+            </div>
             {tableFks.length > 0 && (
               <div className="schema__fk-section">
                 <div className="schema__fk-title">Foreign Keys</div>
                 {tableFks.map((fk, i) => (
                   <div key={i} className="schema__fk-item">
-                    {fk.fromColumn} &rarr; {fk.toTable}.{fk.toColumn}
+                    {fk.fromColumn} → {fk.toTable}.{fk.toColumn}
                   </div>
                 ))}
               </div>
@@ -178,19 +174,24 @@ export function SchemaManager() {
             <span className="schema__count">{viewItems.length}</span>
           </div>
           {viewItems.map(view => (
-            <div key={view.name} className="schema__table-info">
-              <div className="schema__table-header">
-                <span>{view.name}</span>
+            <div key={view.name} className="schema__card">
+              <div className="schema__card-header">
+                <span className="schema__card-name">{view.name}</span>
+                <span className="schema__card-meta">{view.columns.length} columns</span>
                 <button className="schema__btn schema__btn--danger" onClick={() => handleDropView(view.name)}>Drop</button>
               </div>
-              <table className="schema__columns">
-                <thead><tr><th>Column</th><th>Type</th></tr></thead>
-                <tbody>
-                  {view.columns.map(col => (
-                    <tr key={col.name}><td>{col.name}</td><td><code className="schema__type">{col.type}</code></td></tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="schema__card-body">
+                <div className="schema__row schema__row--header">
+                  <span className="schema__cell schema__cell--name">Column</span>
+                  <span className="schema__cell schema__cell--type">Type</span>
+                </div>
+                {view.columns.map(col => (
+                  <div key={col.name} className="schema__row">
+                    <span className="schema__cell schema__cell--name">{col.name}</span>
+                    <span className="schema__cell schema__cell--type"><code>{col.type}</code></span>
+                  </div>
+                ))}
+              </div>
             </div>
           ))}
         </>
@@ -203,13 +204,13 @@ export function SchemaManager() {
             <span className="schema__count">{indexes.length}</span>
           </div>
           {indexes.map(idx => (
-            <div key={idx.name} className="schema__table-info">
-              <div className="schema__table-header">
-                <span>
+            <div key={idx.name} className="schema__card">
+              <div className="schema__card-header">
+                <span className="schema__card-name">
                   {idx.name}
                   {idx.unique && <span className="schema__badge schema__badge--uq" style={{ marginLeft: 8 }}>UNIQUE</span>}
                 </span>
-                <span className="schema__row-count">on {idx.tableName} ({idx.columns.join(', ')})</span>
+                <span className="schema__card-meta">on {idx.tableName} ({idx.columns.join(', ')})</span>
                 <button className="schema__btn schema__btn--danger" onClick={() => handleDropIndex(idx.name)}>Drop</button>
               </div>
             </div>
