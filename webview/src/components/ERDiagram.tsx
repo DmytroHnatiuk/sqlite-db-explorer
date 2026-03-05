@@ -1,4 +1,4 @@
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useEffect } from 'react';
 import {
   ReactFlow,
   Node,
@@ -15,32 +15,34 @@ import {
 import '@xyflow/react/dist/style.css';
 import dagre from 'dagre';
 import { useDatabaseStore } from '../stores/databaseStore';
-import type { TableInfo } from '../shared/messages';
+import type { TableInfo, ForeignKeyInfo } from '../shared/messages';
 import '../styles/erdiagram.css';
 
 interface TableNodeData {
   label: string;
   table: TableInfo;
+  fkColumns: Set<string>;
   onTableClick: (name: string) => void;
   [key: string]: unknown;
 }
 
 function TableNode({ data }: NodeProps<Node<TableNodeData>>) {
-  const { table, onTableClick } = data;
+  const { table, fkColumns, onTableClick } = data;
   return (
     <div className="er-diagram__node">
-      <Handle type="target" position={Position.Left} style={{ visibility: 'hidden' }} />
+      <Handle type="target" position={Position.Left} className="er-diagram__handle" />
       <div className="er-diagram__node-header" onClick={() => onTableClick(table.name)}>
         {table.name}
       </div>
       {table.columns.map(col => (
-        <div key={col.name} className="er-diagram__node-column">
+        <div key={col.name} className={`er-diagram__node-column ${col.pk ? 'er-diagram__node-column--pk' : ''} ${fkColumns.has(col.name) ? 'er-diagram__node-column--fk' : ''}`}>
           {col.pk && <span className="er-diagram__pk">PK</span>}
+          {fkColumns.has(col.name) && <span className="er-diagram__fk">FK</span>}
           <span className="er-diagram__col-name">{col.name}</span>
           <span className="er-diagram__col-type">{col.type}</span>
         </div>
       ))}
-      <Handle type="source" position={Position.Right} style={{ visibility: 'hidden' }} />
+      <Handle type="source" position={Position.Right} className="er-diagram__handle" />
     </div>
   );
 }
@@ -50,10 +52,10 @@ const nodeTypes = { tableNode: TableNode };
 function getLayoutedElements(nodes: Node<TableNodeData>[], edges: Edge[]) {
   const g = new dagre.graphlib.Graph();
   g.setDefaultEdgeLabel(() => ({}));
-  g.setGraph({ rankdir: 'LR', nodesep: 60, ranksep: 120 });
+  g.setGraph({ rankdir: 'LR', nodesep: 80, ranksep: 160 });
 
   nodes.forEach(node => {
-    g.setNode(node.id, { width: 200, height: 40 + (node.data.table?.columns?.length || 3) * 24 });
+    g.setNode(node.id, { width: 220, height: 40 + (node.data.table?.columns?.length || 3) * 26 });
   });
 
   edges.forEach(edge => {
@@ -67,13 +69,22 @@ function getLayoutedElements(nodes: Node<TableNodeData>[], edges: Edge[]) {
     return {
       ...node,
       position: {
-        x: nodeWithPosition.x - 100,
+        x: nodeWithPosition.x - 110,
         y: nodeWithPosition.y - (nodeWithPosition.height / 2),
       },
     };
   });
 
   return { nodes: layoutedNodes, edges };
+}
+
+function buildFkColumnSets(foreignKeys: ForeignKeyInfo[]): Map<string, Set<string>> {
+  const map = new Map<string, Set<string>>();
+  for (const fk of foreignKeys) {
+    if (!map.has(fk.fromTable)) map.set(fk.fromTable, new Set());
+    map.get(fk.fromTable)!.add(fk.fromColumn);
+  }
+  return map;
 }
 
 export function ERDiagram() {
@@ -87,33 +98,53 @@ export function ERDiagram() {
     setViewMode('data');
   }, [selectTable, setViewMode]);
 
-  const { initialNodes, initialEdges } = useMemo(() => {
+  const { layoutedNodes, layoutedEdges } = useMemo(() => {
     const tableItems = tables.filter(t => t.type === 'table');
+    const fkColumnSets = buildFkColumnSets(foreignKeys);
 
-    const nodes: Node<TableNodeData>[] = tableItems.map((table, i) => ({
+    const nodes: Node<TableNodeData>[] = tableItems.map(table => ({
       id: table.name,
       type: 'tableNode',
       position: { x: 0, y: 0 },
-      data: { label: table.name, table, onTableClick },
+      data: {
+        label: table.name,
+        table,
+        fkColumns: fkColumnSets.get(table.name) ?? new Set(),
+        onTableClick,
+      },
     }));
 
-    const edges: Edge[] = foreignKeys.map((fk, i) => ({
-      id: `fk-${i}`,
-      source: fk.fromTable,
-      target: fk.toTable,
-      label: `${fk.fromColumn} -> ${fk.toColumn}`,
-      type: 'smoothstep',
-      markerEnd: { type: MarkerType.ArrowClosed },
-      style: { stroke: 'var(--vscode-focusBorder)' },
-      labelStyle: { fontSize: 10, fill: 'var(--vscode-descriptionForeground)' },
-    }));
+    const tableNameSet = new Set(tableItems.map(t => t.name));
 
-    const layouted = getLayoutedElements(nodes, edges);
-    return { initialNodes: layouted.nodes, initialEdges: layouted.edges };
+    const edges: Edge[] = foreignKeys
+      .filter(fk => tableNameSet.has(fk.fromTable) && tableNameSet.has(fk.toTable))
+      .map((fk, i) => ({
+        id: `fk-${i}-${fk.fromTable}-${fk.fromColumn}`,
+        source: fk.fromTable,
+        target: fk.toTable,
+        label: `${fk.fromColumn} → ${fk.toColumn}`,
+        type: 'smoothstep',
+        animated: true,
+        markerEnd: { type: MarkerType.ArrowClosed, color: 'var(--vscode-focusBorder)' },
+        style: { stroke: 'var(--vscode-focusBorder)', strokeWidth: 2 },
+        labelStyle: { fontSize: 10, fill: 'var(--vscode-descriptionForeground)' },
+        labelBgStyle: { fill: 'var(--vscode-editor-background)', fillOpacity: 0.8 },
+        labelBgPadding: [6, 3] as [number, number],
+        labelBgBorderRadius: 3,
+      }));
+
+    const result = getLayoutedElements(nodes, edges);
+    return { layoutedNodes: result.nodes, layoutedEdges: result.edges };
   }, [tables, foreignKeys, onTableClick]);
 
-  const [nodes, , onNodesChange] = useNodesState(initialNodes);
-  const [edges, , onEdgesChange] = useEdgesState(initialEdges);
+  const [nodes, setNodes, onNodesChange] = useNodesState(layoutedNodes);
+  const [edges, setEdges, onEdgesChange] = useEdgesState(layoutedEdges);
+
+  // Update nodes/edges when data changes
+  useEffect(() => {
+    setNodes(layoutedNodes);
+    setEdges(layoutedEdges);
+  }, [layoutedNodes, layoutedEdges, setNodes, setEdges]);
 
   if (tables.filter(t => t.type === 'table').length === 0) {
     return <div className="content__empty">No tables found</div>;
@@ -128,6 +159,7 @@ export function ERDiagram() {
         onEdgesChange={onEdgesChange}
         nodeTypes={nodeTypes}
         fitView
+        fitViewOptions={{ padding: 0.2 }}
         proOptions={{ hideAttribution: true }}
       >
         <Background />
