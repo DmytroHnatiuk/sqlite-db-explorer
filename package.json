@@ -76,7 +76,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "package": "vsce package",
-    "prebuild:webview": "cp -r src/shared webview/src/shared",
+    "build:vsix": "npm run build && vsce package",
+    "prebuild:webview": "node -e \"const fs=require('fs');fs.cpSync('src/shared','webview/src/shared',{recursive:true,force:true})\"",
     "postinstall": "npx @electron/rebuild -o better-sqlite3"
   },
   "devDependencies": {
