@@ -1,9 +1,12 @@
 import * as vscode from 'vscode';
+import * as crypto from 'crypto';
 import { DatabaseConnection } from '../database/connection';
 import { SchemaInspector } from '../database/schema';
 import { QueryExecutor } from '../database/query';
 import { DataMutator } from '../database/mutations';
 import { SchemaModifier } from '../database/schemaModifier';
+import { exportToCsv, exportToJson, exportToSql } from '../utils/export';
+import { parseCsv, parseJson } from '../utils/import';
 import type { WebviewMessage, ExtensionMessage } from '../shared/messages';
 
 export class SQLiteEditorProvider implements vscode.CustomReadonlyEditorProvider {
@@ -68,9 +71,10 @@ export class SQLiteEditorProvider implements vscode.CustomReadonlyEditorProvider
           try {
             this.sendSchema(webviewPanel.webview, inspector, dbPath);
           } catch (err) {
+            conn.close();
             this.postMessage(webviewPanel.webview, {
               type: 'error',
-              message: `Failed to load schema: ${err}`,
+              message: `Failed to load schema: ${err instanceof Error ? err.message : String(err)}`,
             });
           }
           return;
@@ -164,6 +168,42 @@ export class SQLiteEditorProvider implements vscode.CustomReadonlyEditorProvider
           this.sendSchema(webview, inspector, dbPath);
           break;
         }
+        case 'exportData': {
+          const result = message.sql
+            ? executor.executeQuery(message.sql)
+            : executor.getTableData(message.table!, { page: 1, pageSize: 999999, });
+          let content: string;
+          switch (message.format) {
+            case 'csv': content = exportToCsv(result); break;
+            case 'json': content = exportToJson(result); break;
+            case 'sql': content = exportToSql(result, message.table ?? 'exported'); break;
+            default: content = exportToJson(result);
+          }
+          this.postMessage(webview, {
+            type: 'exportReady',
+            requestId: message.requestId,
+            content,
+            format: message.format,
+          });
+          break;
+        }
+        case 'importData': {
+          const parsed = message.format === 'csv' ? parseCsv(message.data) : parseJson(message.data);
+          const changes = parsed.rows.map(row => ({
+            type: 'insert' as const,
+            table: message.table,
+            primaryKey: {} as Record<string, unknown>,
+            row: row as Record<string, unknown>,
+          }));
+          mutator.applyChanges(changes);
+          this.postMessage(webview, {
+            type: 'rowsUpdated',
+            requestId: message.requestId,
+            count: changes.length,
+          });
+          this.sendSchema(webview, inspector, dbPath);
+          break;
+        }
         case 'refreshSchema': {
           this.sendSchema(webview, inspector, dbPath);
           break;
@@ -173,7 +213,7 @@ export class SQLiteEditorProvider implements vscode.CustomReadonlyEditorProvider
       this.postMessage(webview, {
         type: 'error',
         requestId: (message as any).requestId,
-        message: `${err}`,
+        message: `${message.type} failed: ${err instanceof Error ? err.message : String(err)}`,
       });
     }
   }
@@ -216,10 +256,5 @@ export class SQLiteEditorProvider implements vscode.CustomReadonlyEditorProvider
 }
 
 function getNonce(): string {
-  let text = '';
-  const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  for (let i = 0; i < 32; i++) {
-    text += possible.charAt(Math.floor(Math.random() * possible.length));
-  }
-  return text;
+  return crypto.randomBytes(16).toString('hex');
 }

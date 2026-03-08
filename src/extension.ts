@@ -19,4 +19,7 @@ export function activate(context: vscode.ExtensionContext) {
   );
 }
 
-export function deactivate() {}
+export function deactivate() {
+  const { DatabaseConnection } = require('./database/connection');
+  DatabaseConnection.closeAll();
+}

@@ -1,6 +1,6 @@
 import { useEffect, useCallback, useState, useRef, useMemo } from 'react';
 import { useDatabaseStore } from '../stores/databaseStore';
-import { sendMessage, generateRequestId } from '../hooks/useExtension';
+import { sendMessage, generateRequestId, useExtensionMessage } from '../hooks/useExtension';
 import type { RowChange } from '../shared/messages';
 import '../styles/datagrid.css';
 
@@ -71,6 +71,13 @@ export function DataGrid() {
   useEffect(() => {
     discardChanges();
   }, [selectedTable, currentPage]);
+
+  // Refresh data when rows are updated (replaces setTimeout hack)
+  useExtensionMessage((message) => {
+    if (message.type === 'rowsUpdated') {
+      fetchData();
+    }
+  });
 
   const hasChanges = edits.length > 0 || newRows.length > 0 || deletedRows.size > 0;
 
@@ -153,6 +160,7 @@ export function DataGrid() {
   };
 
   const markSelectedForDeletion = () => {
+    if (selectedRows.size > 5 && !confirm(`Mark ${selectedRows.size} rows for deletion?`)) return;
     setDeletedRows(prev => {
       const next = new Set(prev);
       selectedRows.forEach(i => next.add(i));
@@ -248,8 +256,6 @@ export function DataGrid() {
 
     sendMessage({ type: 'updateRows', requestId: generateRequestId(), changes });
     discardChanges();
-    // Re-fetch data after a short delay to allow the write to complete
-    setTimeout(() => fetchData(), 100);
   };
 
   useEffect(() => {
@@ -319,7 +325,7 @@ export function DataGrid() {
       </div>
 
       <div className="datagrid__table-wrap">
-        <table className="datagrid__table">
+        <table className="datagrid__table" aria-label={selectedTable ?? 'Data grid'}>
           <thead>
             <tr>
               {canEdit && (
@@ -328,12 +334,18 @@ export function DataGrid() {
                     type="checkbox"
                     checked={tableData.rows.length > 0 && selectedRows.size === tableData.rows.length}
                     onChange={toggleAllRows}
+                    aria-label="Select all rows"
                     readOnly
                   />
                 </th>
               )}
               {tableData.columns.map(col => (
-                <th key={col} onClick={() => handleSort(col)}>
+                <th
+                  key={col}
+                  onClick={() => handleSort(col)}
+                  aria-sort={sort?.column === col ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
+                  role="columnheader"
+                >
                   {col}{sortIndicator(col)}
                 </th>
               ))}
@@ -350,6 +362,7 @@ export function DataGrid() {
                         type="checkbox"
                         checked={selectedRows.has(rowIdx)}
                         onChange={() => toggleRowSelection(rowIdx)}
+                        aria-label={`Select row ${rowIdx + 1}`}
                       />
                     </td>
                   )}

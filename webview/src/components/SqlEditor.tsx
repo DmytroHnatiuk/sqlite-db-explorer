@@ -78,7 +78,7 @@ export function SqlEditor() {
                 {queryResults.rows.map((row, i) => (
                   <tr key={i}>
                     {queryResults.columns.map(col => (
-                      <td key={col}>{(row as Record<string, unknown>)[col] === null ? <span className="datagrid__null">NULL</span> : String((row as Record<string, unknown>)[col])}</td>
+                      <td key={col}>{(() => { const v = (row as Record<string, unknown>)[col]; return v === null ? <span className="datagrid__null">NULL</span> : String(v); })()}</td>
                     ))}
                   </tr>
                 ))}

@@ -1,4 +1,5 @@
 import { DatabaseConnection } from './connection';
+import { quoteId } from './utils';
 import type { SortConfig, FilterConfig, QueryResult } from '../shared/messages';
 
 interface GetTableDataOptions {
@@ -22,29 +23,29 @@ export class QueryExecutor {
     if (filters && filters.length > 0) {
       const conditions = filters.map(f => {
         switch (f.operator) {
-          case 'eq': params.push(f.value); return `"${f.column}" = ?`;
-          case 'neq': params.push(f.value); return `"${f.column}" != ?`;
-          case 'gt': params.push(f.value); return `"${f.column}" > ?`;
-          case 'lt': params.push(f.value); return `"${f.column}" < ?`;
-          case 'gte': params.push(f.value); return `"${f.column}" >= ?`;
-          case 'lte': params.push(f.value); return `"${f.column}" <= ?`;
-          case 'like': params.push(`%${f.value}%`); return `"${f.column}" LIKE ?`;
-          case 'is_null': return `"${f.column}" IS NULL`;
-          case 'is_not_null': return `"${f.column}" IS NOT NULL`;
+          case 'eq': params.push(f.value); return `${quoteId(f.column)} = ?`;
+          case 'neq': params.push(f.value); return `${quoteId(f.column)} != ?`;
+          case 'gt': params.push(f.value); return `${quoteId(f.column)} > ?`;
+          case 'lt': params.push(f.value); return `${quoteId(f.column)} < ?`;
+          case 'gte': params.push(f.value); return `${quoteId(f.column)} >= ?`;
+          case 'lte': params.push(f.value); return `${quoteId(f.column)} <= ?`;
+          case 'like': params.push(`%${f.value}%`); return `${quoteId(f.column)} LIKE ?`;
+          case 'is_null': return `${quoteId(f.column)} IS NULL`;
+          case 'is_not_null': return `${quoteId(f.column)} IS NOT NULL`;
           default: return '1=1';
         }
       });
       whereClause = `WHERE ${conditions.join(' AND ')}`;
     }
 
-    const orderClause = sort ? `ORDER BY "${sort.column}" ${sort.direction === 'desc' ? 'DESC' : 'ASC'}` : '';
+    const orderClause = sort ? `ORDER BY ${quoteId(sort.column)} ${sort.direction === 'desc' ? 'DESC' : 'ASC'}` : '';
 
     const start = performance.now();
 
-    const countSql = `SELECT COUNT(*) as count FROM "${table}" ${whereClause}`;
+    const countSql = `SELECT COUNT(*) as count FROM ${quoteId(table)} ${whereClause}`;
     const totalRows = (db.prepare(countSql).get(...params) as { count: number }).count;
 
-    const dataSql = `SELECT * FROM "${table}" ${whereClause} ${orderClause} LIMIT ? OFFSET ?`;
+    const dataSql = `SELECT * FROM ${quoteId(table)} ${whereClause} ${orderClause} LIMIT ? OFFSET ?`;
     const rows = db.prepare(dataSql).all(...params, pageSize, offset) as Record<string, unknown>[];
 
     const columns = rows.length > 0 ? Object.keys(rows[0]) : this.getColumnNames(table);
@@ -84,7 +85,7 @@ export class QueryExecutor {
 
   private getColumnNames(table: string): string[] {
     const db = this.conn.getDb();
-    const cols = db.prepare(`PRAGMA table_info("${table}")`).all() as { name: string }[];
+    const cols = db.prepare(`PRAGMA table_info(${quoteId(table)})`).all() as { name: string }[];
     return cols.map(c => c.name);
   }
 }

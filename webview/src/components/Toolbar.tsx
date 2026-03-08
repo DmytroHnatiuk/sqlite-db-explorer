@@ -21,6 +21,7 @@ export function Toolbar() {
           key={mode}
           className={`toolbar__btn ${viewMode === mode ? 'toolbar__btn--active' : ''}`}
           onClick={() => setViewMode(mode)}
+          aria-pressed={viewMode === mode}
         >
           {label}
         </button>

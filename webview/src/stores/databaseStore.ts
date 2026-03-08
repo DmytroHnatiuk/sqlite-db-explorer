@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { TableInfo, IndexInfo, ForeignKeyInfo, QueryResult, SortConfig, FilterConfig } from '../shared/messages';
+import { saveState, loadState } from '../hooks/useExtension';
 
 export type ViewMode = 'data' | 'sql' | 'schema' | 'er-diagram';
 
@@ -32,16 +33,33 @@ interface DatabaseState {
   setError: (error: string | null) => void;
 }
 
+interface PersistedState {
+  selectedTable: string | null;
+  viewMode: ViewMode;
+  pageSize: number;
+}
+
+const persisted = loadState<PersistedState>();
+
+function persist(partial: Partial<PersistedState>) {
+  const state = useDatabaseStore.getState();
+  saveState({
+    selectedTable: partial.selectedTable ?? state.selectedTable,
+    viewMode: partial.viewMode ?? state.viewMode,
+    pageSize: partial.pageSize ?? state.pageSize,
+  });
+}
+
 export const useDatabaseStore = create<DatabaseState>((set) => ({
   dbPath: null,
   tables: [],
   indexes: [],
   foreignKeys: [],
-  selectedTable: null,
-  viewMode: 'data',
+  selectedTable: persisted?.selectedTable ?? null,
+  viewMode: persisted?.viewMode ?? 'data',
   tableData: null,
   currentPage: 1,
-  pageSize: 100,
+  pageSize: persisted?.pageSize ?? 100,
   sort: undefined,
   filters: [],
   queryResults: null,
@@ -49,11 +67,11 @@ export const useDatabaseStore = create<DatabaseState>((set) => ({
   error: null,
 
   setDatabase: (dbPath, tables, indexes, foreignKeys) => set({ dbPath, tables, indexes, foreignKeys, error: null }),
-  selectTable: (name) => set({ selectedTable: name, currentPage: 1, sort: undefined, filters: [], tableData: null }),
-  setViewMode: (mode) => set({ viewMode: mode }),
+  selectTable: (name) => { set({ selectedTable: name, currentPage: 1, sort: undefined, filters: [], tableData: null }); persist({ selectedTable: name }); },
+  setViewMode: (mode) => { set({ viewMode: mode }); persist({ viewMode: mode }); },
   setTableData: (data, page, pageSize) => set({ tableData: data, currentPage: page, pageSize, loading: false }),
   setPage: (page) => set({ currentPage: page }),
-  setPageSize: (size) => set({ pageSize: size, currentPage: 1 }),
+  setPageSize: (size) => { set({ pageSize: size, currentPage: 1 }); persist({ pageSize: size }); },
   setSort: (sort) => set({ sort }),
   setFilters: (filters) => set({ filters }),
   setQueryResults: (results) => set({ queryResults: results, loading: false }),

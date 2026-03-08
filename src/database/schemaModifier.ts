@@ -1,4 +1,5 @@
 import { DatabaseConnection } from './connection';
+import { quoteId } from './utils';
 import type { TableDefinition, SchemaChange } from '../shared/messages';
 
 export class SchemaModifier {
@@ -7,7 +8,7 @@ export class SchemaModifier {
   createTable(definition: TableDefinition): void {
     const db = this.conn.getDb();
     const columnDefs = definition.columns.map(col => {
-      const parts = [`"${col.name}"`, col.type];
+      const parts = [quoteId(col.name), col.type];
       if (col.primaryKey) {
         parts.push('PRIMARY KEY');
         if (col.autoIncrement) parts.push('AUTOINCREMENT');
@@ -15,19 +16,19 @@ export class SchemaModifier {
       if (col.notNull) parts.push('NOT NULL');
       if (col.unique) parts.push('UNIQUE');
       if (col.defaultValue !== null) parts.push(`DEFAULT ${col.defaultValue}`);
-      if (col.foreignKey) parts.push(`REFERENCES "${col.foreignKey.table}"("${col.foreignKey.column}")`);
+      if (col.foreignKey) parts.push(`REFERENCES ${quoteId(col.foreignKey.table)}(${quoteId(col.foreignKey.column)})`);
       return parts.join(' ');
     });
 
-    db.exec(`CREATE TABLE "${definition.name}" (${columnDefs.join(', ')})`);
+    db.exec(`CREATE TABLE ${quoteId(definition.name)} (${columnDefs.join(', ')})`);
   }
 
   dropTable(name: string): void {
-    this.conn.getDb().exec(`DROP TABLE IF EXISTS "${name}"`);
+    this.conn.getDb().exec(`DROP TABLE IF EXISTS ${quoteId(name)}`);
   }
 
   dropView(name: string): void {
-    this.conn.getDb().exec(`DROP VIEW IF EXISTS "${name}"`);
+    this.conn.getDb().exec(`DROP VIEW IF EXISTS ${quoteId(name)}`);
   }
 
   alterTable(table: string, changes: SchemaChange[]): void {
@@ -36,19 +37,19 @@ export class SchemaModifier {
       switch (change.type) {
         case 'addColumn': {
           if (!change.definition) break;
-          const parts = [`"${change.definition.name}"`, change.definition.type];
+          const parts = [quoteId(change.definition.name), change.definition.type];
           if (change.definition.notNull) parts.push('NOT NULL');
           if (change.definition.defaultValue !== null) parts.push(`DEFAULT ${change.definition.defaultValue}`);
-          db.exec(`ALTER TABLE "${table}" ADD COLUMN ${parts.join(' ')}`);
+          db.exec(`ALTER TABLE ${quoteId(table)} ADD COLUMN ${parts.join(' ')}`);
           break;
         }
         case 'renameColumn': {
           if (!change.newName) break;
-          db.exec(`ALTER TABLE "${table}" RENAME COLUMN "${change.column}" TO "${change.newName}"`);
+          db.exec(`ALTER TABLE ${quoteId(table)} RENAME COLUMN ${quoteId(change.column)} TO ${quoteId(change.newName)}`);
           break;
         }
         case 'dropColumn': {
-          db.exec(`ALTER TABLE "${table}" DROP COLUMN "${change.column}"`);
+          db.exec(`ALTER TABLE ${quoteId(table)} DROP COLUMN ${quoteId(change.column)}`);
           break;
         }
       }
@@ -57,11 +58,11 @@ export class SchemaModifier {
 
   createIndex(name: string, table: string, columns: string[], unique: boolean): void {
     const uniqueStr = unique ? 'UNIQUE ' : '';
-    const colList = columns.map(c => `"${c}"`).join(', ');
-    this.conn.getDb().exec(`CREATE ${uniqueStr}INDEX "${name}" ON "${table}" (${colList})`);
+    const colList = columns.map(c => quoteId(c)).join(', ');
+    this.conn.getDb().exec(`CREATE ${uniqueStr}INDEX ${quoteId(name)} ON ${quoteId(table)} (${colList})`);
   }
 
   dropIndex(name: string): void {
-    this.conn.getDb().exec(`DROP INDEX IF EXISTS "${name}"`);
+    this.conn.getDb().exec(`DROP INDEX IF EXISTS ${quoteId(name)}`);
   }
 }

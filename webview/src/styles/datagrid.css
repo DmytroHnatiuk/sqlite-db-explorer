@@ -96,7 +96,7 @@
 
 .datagrid__cell--edited {
   background: rgba(255, 200, 0, 0.1) !important;
-  border-left: 2px solid var(--vscode-editorWarning-foreground, #cca700);
+  border-left: 3px solid var(--vscode-editorWarning-foreground, #cca700);
 }
 
 .datagrid__cell-input {

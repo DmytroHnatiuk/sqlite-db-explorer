@@ -133,11 +133,11 @@ export function SchemaManager() {
               <button className="schema__btn schema__btn--danger" onClick={() => handleDropTable(table.name)}>Drop</button>
             </div>
             <div className="schema__card-body">
-              <div className="schema__row schema__row--header">
-                <span className="schema__cell schema__cell--name">Column</span>
-                <span className="schema__cell schema__cell--type">Type</span>
-                <span className="schema__cell schema__cell--constraints">Constraints</span>
-                <span className="schema__cell schema__cell--default">Default</span>
+              <div className="schema__row schema__row--header" role="row">
+                <span className="schema__cell schema__cell--name" role="columnheader">Column</span>
+                <span className="schema__cell schema__cell--type" role="columnheader">Type</span>
+                <span className="schema__cell schema__cell--constraints" role="columnheader">Constraints</span>
+                <span className="schema__cell schema__cell--default" role="columnheader">Default</span>
               </div>
               {table.columns.map(col => (
                 <div key={col.name} className="schema__row">

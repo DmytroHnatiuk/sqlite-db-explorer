@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Toolbar } from './components/Toolbar';
 import { Sidebar } from './components/Sidebar';
 import { DataGrid } from './components/DataGrid';
@@ -31,6 +32,9 @@ export function App() {
       case 'error':
         setError(message.message);
         break;
+      case 'rowsUpdated':
+        setError(null);
+        break;
     }
   });
 
@@ -42,6 +46,7 @@ export function App() {
   const dbPath = useDatabaseStore(s => s.dbPath);
 
   return (
+    <ErrorBoundary>
     <div className="app">
       <Toolbar />
       {error && !dbPath && (
@@ -63,5 +68,6 @@ export function App() {
         </div>
       </div>
     </div>
+    </ErrorBoundary>
   );
 }

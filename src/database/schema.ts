@@ -1,4 +1,5 @@
 import { DatabaseConnection } from './connection';
+import { quoteId } from './utils';
 import type { TableInfo, ColumnInfo, IndexInfo, ForeignKeyInfo } from '../shared/messages';
 
 export class SchemaInspector {
@@ -34,7 +35,7 @@ export class SchemaInspector {
 
   getColumns(tableName: string): ColumnInfo[] {
     const db = this.conn.getDb();
-    const columns = db.prepare(`PRAGMA table_info("${tableName}")`).all() as Array<{
+    const columns = db.prepare(`PRAGMA table_info(${quoteId(tableName)})`).all() as Array<{
       name: string; type: string; notnull: number; dflt_value: string | null; pk: number;
     }>;
 
@@ -54,8 +55,8 @@ export class SchemaInspector {
     ).all() as { name: string; tbl_name: string }[];
 
     return indexes.map(idx => {
-      const info = db.prepare(`PRAGMA index_info("${idx.name}")`).all() as { name: string }[];
-      const xinfo = db.prepare(`PRAGMA index_list("${idx.tbl_name}")`).all() as { name: string; unique: number }[];
+      const info = db.prepare(`PRAGMA index_info(${quoteId(idx.name)})`).all() as { name: string }[];
+      const xinfo = db.prepare(`PRAGMA index_list(${quoteId(idx.tbl_name)})`).all() as { name: string; unique: number }[];
       const unique = xinfo.find(x => x.name === idx.name)?.unique === 1;
 
       return {
@@ -75,7 +76,7 @@ export class SchemaInspector {
 
     const fks: ForeignKeyInfo[] = [];
     for (const table of tables) {
-      const keys = db.prepare(`PRAGMA foreign_key_list("${table.name}")`).all() as Array<{
+      const keys = db.prepare(`PRAGMA foreign_key_list(${quoteId(table.name)})`).all() as Array<{
         table: string; from: string; to: string;
       }>;
       for (const fk of keys) {
@@ -92,7 +93,7 @@ export class SchemaInspector {
 
   private getRowCount(tableName: string): number {
     const db = this.conn.getDb();
-    const result = db.prepare(`SELECT COUNT(*) as count FROM "${tableName}"`).get() as { count: number };
+    const result = db.prepare(`SELECT COUNT(*) as count FROM ${quoteId(tableName)}`).get() as { count: number };
     return result.count;
   }
 }

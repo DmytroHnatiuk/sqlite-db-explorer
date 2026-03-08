@@ -82,6 +82,7 @@ export type ExtensionMessage =
   | { type: 'tableData'; requestId: string; data: QueryResult; page: number; pageSize: number }
   | { type: 'queryResult'; requestId: string; data: QueryResult }
   | { type: 'error'; requestId?: string; message: string }
+  | { type: 'rowsUpdated'; requestId: string; count: number }
   | { type: 'schemaUpdated'; tables: TableInfo[]; indexes: IndexInfo[]; foreignKeys: ForeignKeyInfo[] }
   | { type: 'exportReady'; requestId: string; content: string; format: string };
 

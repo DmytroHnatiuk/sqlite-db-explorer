@@ -1,4 +1,5 @@
 import type { QueryResult } from '../shared/messages';
+import { quoteId } from '../database/utils';
 
 export function exportToCsv(result: QueryResult): string {
   const header = result.columns.map(escCsv).join(',');
@@ -24,13 +25,13 @@ export function exportToSql(result: QueryResult, tableName: string): string {
 
   return result.rows.map(row => {
     const r = row as Record<string, unknown>;
-    const cols = result.columns.map(c => `"${c}"`).join(', ');
+    const cols = result.columns.map(c => quoteId(c)).join(', ');
     const vals = result.columns.map(col => {
       const v = r[col];
       if (v === null) return 'NULL';
       if (typeof v === 'number') return String(v);
       return `'${String(v).replace(/'/g, "''")}'`;
     }).join(', ');
-    return `INSERT INTO "${tableName}" (${cols}) VALUES (${vals});`;
+    return `INSERT INTO ${quoteId(tableName)} (${cols}) VALUES (${vals});`;
   }).join('\n');
 }
