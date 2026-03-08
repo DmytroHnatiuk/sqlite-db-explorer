@@ -3,7 +3,7 @@
   "displayName": "SQLite DB Explorer",
   "description": "Professional SQLite database viewer and editor for VS Code",
   "version": "0.1.0",
-  "publisher": "DmytroHnatiuk",
+  "publisher": "sqlite-db-explorer",
   "license": "MIT",
   "repository": {
     "type": "git",
