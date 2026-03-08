@@ -2,18 +2,34 @@
   "name": "sqlite-db-explorer",
   "displayName": "SQLite DB Explorer",
   "description": "Professional SQLite database viewer and editor for VS Code",
-  "version": "0.0.1",
-  "publisher": "sqlite-db-explorer",
+  "version": "0.1.0",
+  "publisher": "DmytroHnatiuk",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DmytroHnatiuk/sqlite-db-explorer"
+  },
+  "homepage": "https://github.com/DmytroHnatiuk/sqlite-db-explorer#readme",
+  "bugs": {
+    "url": "https://github.com/DmytroHnatiuk/sqlite-db-explorer/issues"
+  },
+  "keywords": [
+    "sqlite",
+    "database",
+    "db",
+    "viewer",
+    "editor",
+    "sql",
+    "er-diagram"
+  ],
   "engines": {
     "vscode": "^1.85.0"
   },
   "categories": [
+    "Visualization",
     "Other"
   ],
-  "activationEvents": [
-    "onCommand:sqliteExplorer.openDatabase",
-    "onCustomEditor:sqliteExplorer.databaseEditor"
-  ],
+  "activationEvents": [],
   "main": "./dist/extension.js",
   "contributes": {
     "commands": [
@@ -54,6 +70,7 @@
     "lint": "eslint src --ext ts,tsx",
     "test": "vitest run",
     "test:watch": "vitest",
+    "package": "vsce package",
     "prebuild:webview": "cp -r src/shared webview/src/shared",
     "postinstall": "npx @electron/rebuild -o better-sqlite3"
   },
@@ -62,6 +79,7 @@
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^20.11.0",
     "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.7.1",
     "esbuild": "^0.20.0",
     "typescript": "^5.3.3",
     "vitest": "^1.2.0"

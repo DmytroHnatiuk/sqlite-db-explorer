@@ -2,6 +2,11 @@
 src/**
 webview/src/**
 webview/node_modules/**
+webview/package.json
+webview/package-lock.json
+webview/tsconfig.json
+webview/vite.config.ts
+webview/index.html
 node_modules/**
 !node_modules/better-sqlite3/**
 !node_modules/bindings/**
@@ -9,6 +14,12 @@ node_modules/**
 !node_modules/node-addon-api/**
 docs/**
 *.map
+*.vsix
 .gitignore
+.git/**
 tsconfig.json
 esbuild.config.mjs
+vitest.config.*
+**/*.test.ts
+**/.DS_Store
+.claude/**
