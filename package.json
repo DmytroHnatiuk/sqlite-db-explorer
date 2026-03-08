@@ -40,7 +40,7 @@
             "filenamePattern": "*.s3db"
           }
         ],
-        "priority": "option"
+        "priority": "default"
       }
     ]
   },
