@@ -2,6 +2,7 @@ import { useEffect, useCallback, useState, useRef, useMemo } from 'react';
 import { useDatabaseStore } from '../stores/databaseStore';
 import { sendMessage, generateRequestId, useExtensionMessage } from '../hooks/useExtension';
 import type { RowChange } from '../shared/messages';
+import { BlobViewer } from './BlobViewer';
 import '../styles/datagrid.css';
 
 interface CellEdit {
@@ -36,6 +37,7 @@ export function DataGrid() {
   const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
   const [newRows, setNewRows] = useState<NewRow[]>([]);
   const [deletedRows, setDeletedRows] = useState<Set<number>>(new Set());
+  const [blobView, setBlobView] = useState<{ table: string; primaryKey: Record<string, unknown>; column: string } | null>(null);
   const editInputRef = useRef<HTMLInputElement>(null);
 
   const tableInfo = useMemo(() => {
@@ -277,10 +279,19 @@ export function DataGrid() {
     }
   };
 
-  const renderCell = (value: unknown) => {
+  const renderCell = (value: unknown, rowIndex: number, column: string) => {
     if (value === null) return <span className="datagrid__null">NULL</span>;
     if (value instanceof ArrayBuffer || (typeof value === 'object' && value !== null && 'type' in (value as any) && (value as any).type === 'Buffer')) {
-      return <span className="datagrid__blob">[BLOB]</span>;
+      const handleBlobClick = () => {
+        if (!tableData || !selectedTable) return;
+        const row = tableData.rows[rowIndex] as Record<string, unknown>;
+        const pk: Record<string, unknown> = {};
+        for (const pkCol of pkColumns) pk[pkCol] = row[pkCol];
+        // Fallback to rowid if no PK
+        if (pkColumns.length === 0) pk['rowid'] = rowIndex;
+        setBlobView({ table: selectedTable, primaryKey: pk, column });
+      };
+      return <span className="datagrid__blob datagrid__blob--clickable" onClick={handleBlobClick}>[BLOB]</span>;
     }
     return String(value);
   };
@@ -386,7 +397,7 @@ export function DataGrid() {
                             onKeyDown={(e) => handleKeyDown(e, rowIdx, col)}
                           />
                         ) : (
-                          renderCell(cellValue)
+                          renderCell(cellValue, rowIdx, col)
                         )}
                       </td>
                     );
@@ -439,6 +450,15 @@ export function DataGrid() {
           </select>
         </div>
       </div>
+
+      {blobView && (
+        <BlobViewer
+          table={blobView.table}
+          primaryKey={blobView.primaryKey}
+          column={blobView.column}
+          onClose={() => setBlobView(null)}
+        />
+      )}
     </div>
   );
 }
