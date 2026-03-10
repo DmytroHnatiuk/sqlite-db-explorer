@@ -12,7 +12,7 @@ const vscode = acquireVsCodeApi();
 type MessageHandler = (message: ExtensionMessage) => void;
 const handlers = new Set<MessageHandler>();
 
-const validTypes = new Set(['databaseOpened', 'tableData', 'queryResult', 'error', 'rowsUpdated', 'schemaUpdated', 'exportReady']);
+const validTypes = new Set(['databaseOpened', 'tableData', 'queryResult', 'error', 'rowsUpdated', 'schemaUpdated', 'exportReady', 'blobData', 'blobSaved']);
 
 window.addEventListener('message', (event) => {
   const message = event.data;

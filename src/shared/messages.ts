@@ -84,7 +84,9 @@ export type ExtensionMessage =
   | { type: 'error'; requestId?: string; message: string }
   | { type: 'rowsUpdated'; requestId: string; count: number }
   | { type: 'schemaUpdated'; tables: TableInfo[]; indexes: IndexInfo[]; foreignKeys: ForeignKeyInfo[] }
-  | { type: 'exportReady'; requestId: string; content: string; format: string };
+  | { type: 'exportReady'; requestId: string; content: string; format: string }
+  | { type: 'blobData'; requestId: string; data: string; size: number; mimeType: string; column: string }
+  | { type: 'blobSaved'; requestId: string };
 
 // Webview -> Extension messages
 export type WebviewMessage =
@@ -100,4 +102,6 @@ export type WebviewMessage =
   | { type: 'exportData'; requestId: string; format: 'csv' | 'json' | 'sql'; table?: string; sql?: string }
   | { type: 'importData'; requestId: string; format: 'csv' | 'json'; table: string; data: string }
   | { type: 'refreshSchema' }
-  | { type: 'webviewReady' };
+  | { type: 'webviewReady' }
+  | { type: 'getBlobData'; requestId: string; table: string; primaryKey: Record<string, unknown>; column: string }
+  | { type: 'saveBlobToFile'; requestId: string; table: string; primaryKey: Record<string, unknown>; column: string; suggestedName: string };
