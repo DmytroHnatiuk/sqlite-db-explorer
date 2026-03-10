@@ -1,0 +1,117 @@
+.blob-viewer__overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex; align-items: center; justify-content: center;
+}
+.blob-viewer__modal {
+  background: var(--vscode-editor-background);
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 6px;
+  width: 80vw; max-width: 900px;
+  height: 70vh; max-height: 600px;
+  display: flex; flex-direction: column;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+.blob-viewer__header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  background: var(--vscode-editorGroupHeader-tabsBackground);
+  border-radius: 6px 6px 0 0;
+}
+.blob-viewer__title { font-weight: 600; white-space: nowrap; }
+.blob-viewer__header-spacer { flex: 1; }
+.blob-viewer__tabs { display: flex; gap: 2px; }
+.blob-viewer__tab {
+  background: none; border: none;
+  color: var(--vscode-foreground); padding: 4px 12px;
+  cursor: pointer; border-radius: 3px; font-size: 12px;
+}
+.blob-viewer__tab:hover { background: var(--vscode-toolbar-hoverBackground); }
+.blob-viewer__tab--active {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+.blob-viewer__save {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  border: none; padding: 4px 10px;
+  border-radius: 3px; cursor: pointer; font-size: 12px;
+}
+.blob-viewer__save:hover { background: var(--vscode-button-hoverBackground); }
+.blob-viewer__save:disabled { opacity: 0.5; cursor: default; }
+.blob-viewer__close {
+  background: none; border: none;
+  color: var(--vscode-foreground);
+  cursor: pointer; font-size: 16px; padding: 2px 6px;
+  line-height: 1; border-radius: 3px;
+}
+.blob-viewer__close:hover { background: var(--vscode-toolbar-hoverBackground); }
+.blob-viewer__body {
+  flex: 1; min-height: 0; overflow: auto; padding: 12px;
+}
+.blob-viewer__loading, .blob-viewer__no-preview {
+  display: flex; align-items: center; justify-content: center;
+  height: 100%; opacity: 0.6; text-align: center; line-height: 1.6;
+}
+.blob-viewer__error {
+  padding: 8px 12px;
+  background: var(--vscode-inputValidation-errorBackground);
+  color: var(--vscode-inputValidation-errorForeground);
+  border-radius: 3px;
+}
+/* Preview tab */
+.blob-viewer__preview { height: 100%; display: flex; align-items: center; justify-content: center; }
+.blob-viewer__image {
+  max-width: 100%; max-height: 100%;
+  object-fit: contain;
+  image-rendering: auto;
+  border-radius: 3px;
+}
+.blob-viewer__text {
+  width: 100%; height: 100%; margin: 0;
+  overflow: auto; white-space: pre-wrap; word-break: break-all;
+  font-family: var(--vscode-editor-font-family);
+  font-size: var(--vscode-editor-font-size);
+  background: var(--vscode-editor-background);
+  color: var(--vscode-editor-foreground);
+}
+/* Hex tab */
+.blob-viewer__hex { display: flex; flex-direction: column; height: 100%; }
+.blob-viewer__hex-search {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 8px;
+}
+.blob-viewer__hex-search-input {
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+  border: 1px solid var(--vscode-input-border);
+  padding: 4px 8px; border-radius: 3px;
+  font-size: 12px; width: 250px;
+  outline: none;
+}
+.blob-viewer__hex-search-input:focus { border-color: var(--vscode-focusBorder); }
+.blob-viewer__hex-match-count { font-size: 11px; opacity: 0.6; }
+.blob-viewer__hex-content { flex: 1; min-height: 0; overflow: auto; }
+.blob-viewer__hex-pre {
+  margin: 0; font-family: var(--vscode-editor-font-family);
+  font-size: 12px; line-height: 1.5; white-space: pre;
+}
+.blob-viewer__hex-header { opacity: 0.4; font-weight: 600; }
+.blob-viewer__hex-offset { color: var(--vscode-editorLineNumber-foreground); }
+.blob-viewer__hex-ascii { opacity: 0.7; }
+.blob-viewer__hex-match {
+  background: var(--vscode-editor-findMatchHighlightBackground, rgba(255, 200, 0, 0.3));
+  border-radius: 2px;
+}
+/* Info tab */
+.blob-viewer__info { padding: 12px; }
+.blob-viewer__info-table { border-collapse: collapse; }
+.blob-viewer__info-table td {
+  padding: 6px 16px 6px 0;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  font-size: 13px;
+}
+.blob-viewer__info-table td:first-child {
+  font-weight: 600; opacity: 0.7; white-space: nowrap;
+}
