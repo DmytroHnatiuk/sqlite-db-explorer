@@ -92,7 +92,7 @@ export class SQLiteEditorProvider implements vscode.CustomReadonlyEditorProvider
     });
   }
 
-  private handleMessage(
+  private async handleMessage(
     message: WebviewMessage,
     webview: vscode.Webview,
     executor: QueryExecutor,
@@ -100,7 +100,7 @@ export class SQLiteEditorProvider implements vscode.CustomReadonlyEditorProvider
     modifier: SchemaModifier,
     inspector: SchemaInspector,
     dbPath: string
-  ): void {
+  ): Promise<void> {
     try {
       switch (message.type) {
         case 'getTableData': {
@@ -204,6 +204,32 @@ export class SQLiteEditorProvider implements vscode.CustomReadonlyEditorProvider
           this.sendSchema(webview, inspector, dbPath);
           break;
         }
+        case 'getBlobData': {
+          const result = executor.getBlobData(message.table, message.primaryKey, message.column);
+          this.postMessage(webview, {
+            type: 'blobData',
+            requestId: message.requestId,
+            data: result.data.toString('base64'),
+            size: result.data.length,
+            mimeType: result.mimeType,
+            column: message.column,
+          });
+          break;
+        }
+        case 'saveBlobToFile': {
+          const blobResult = executor.getBlobData(message.table, message.primaryKey, message.column);
+          const ext = mimeToExtension(blobResult.mimeType);
+          const defaultUri = vscode.Uri.file(message.suggestedName + ext);
+          const uri = await vscode.window.showSaveDialog({
+            defaultUri,
+            filters: { 'All Files': ['*'] },
+          });
+          if (uri) {
+            await vscode.workspace.fs.writeFile(uri, blobResult.data);
+            this.postMessage(webview, { type: 'blobSaved', requestId: message.requestId });
+          }
+          break;
+        }
         case 'refreshSchema': {
           this.sendSchema(webview, inspector, dbPath);
           break;
@@ -243,7 +269,7 @@ export class SQLiteEditorProvider implements vscode.CustomReadonlyEditorProvider
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}'; font-src ${webview.cspSource};">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}'; font-src ${webview.cspSource}; img-src data:;">
   <link rel="stylesheet" href="${styleUri}">
   <title>SQLite DB Explorer</title>
 </head>
@@ -257,4 +283,19 @@ export class SQLiteEditorProvider implements vscode.CustomReadonlyEditorProvider
 
 function getNonce(): string {
   return crypto.randomBytes(16).toString('hex');
+}
+
+function mimeToExtension(mimeType: string): string {
+  const map: Record<string, string> = {
+    'image/png': '.png',
+    'image/jpeg': '.jpg',
+    'image/gif': '.gif',
+    'image/webp': '.webp',
+    'image/svg+xml': '.svg',
+    'application/pdf': '.pdf',
+    'application/json': '.json',
+    'application/xml': '.xml',
+    'text/plain': '.txt',
+  };
+  return map[mimeType] || '.bin';
 }
