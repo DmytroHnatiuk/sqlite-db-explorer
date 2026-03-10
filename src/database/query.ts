@@ -143,7 +143,7 @@ function detectMimeType(buffer: Buffer): string {
     if (!text.includes('\uFFFD')) {
       const trimmed = text.trim();
       if (trimmed.startsWith('{') || trimmed.startsWith('[')) return 'application/json';
-      if (trimmed.startsWith('<?xml') || trimmed.startsWith('<')) return 'application/xml';
+      if (trimmed.startsWith('<?xml') || trimmed.startsWith('<!DOCTYPE')) return 'application/xml';
       return 'text/plain';
     }
   } catch { /* not text */ }

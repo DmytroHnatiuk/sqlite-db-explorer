@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, type JSX } from 'react';
 import { sendMessage, generateRequestId, useExtensionMessage } from '../hooks/useExtension';
 import '../styles/blobviewer.css';
 
@@ -19,9 +19,10 @@ export function BlobViewer({ table, primaryKey, column, onClose }: BlobViewerPro
   const [error, setError] = useState<string | null>(null);
   const requestIdRef = useState(() => generateRequestId())[0];
 
+  const primaryKeyJson = JSON.stringify(primaryKey);
   useEffect(() => {
     sendMessage({ type: 'getBlobData', requestId: requestIdRef, table, primaryKey, column });
-  }, [table, primaryKey, column, requestIdRef]);
+  }, [table, primaryKeyJson, column, requestIdRef]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useExtensionMessage((message) => {
     if (message.type === 'blobData' && message.requestId === requestIdRef) {
@@ -139,9 +140,13 @@ export function BlobViewer({ table, primaryKey, column, onClose }: BlobViewerPro
   );
 }
 
+const MAX_HEX_ROWS = 4096; // 64KB visible at once
+
 function HexDump({ bytes, search, onSearchChange }: { bytes: Uint8Array; search: string; onSearchChange: (s: string) => void }) {
   const BYTES_PER_ROW = 16;
-  const rows = Math.ceil(bytes.length / BYTES_PER_ROW);
+  const totalRows = Math.ceil(bytes.length / BYTES_PER_ROW);
+  const [showAll, setShowAll] = useState(false);
+  const rows = showAll ? totalRows : Math.min(totalRows, MAX_HEX_ROWS);
 
   const searchBytes = useMemo(() => {
     if (!search) return null;
@@ -236,6 +241,11 @@ function HexDump({ bytes, search, onSearchChange }: { bytes: Uint8Array; search:
             );
           })}
         </pre>
+        {!showAll && totalRows > MAX_HEX_ROWS && (
+          <button className="blob-viewer__hex-show-more" onClick={() => setShowAll(true)}>
+            Showing {MAX_HEX_ROWS * BYTES_PER_ROW} of {bytes.length.toLocaleString()} bytes. Click to show all (may be slow for large BLOBs).
+          </button>
+        )}
       </div>
     </div>
   );

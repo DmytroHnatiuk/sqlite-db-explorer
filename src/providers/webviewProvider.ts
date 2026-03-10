@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import * as crypto from 'crypto';
+import * as path from 'path';
 import { DatabaseConnection } from '../database/connection';
 import { SchemaInspector } from '../database/schema';
 import { QueryExecutor } from '../database/query';
@@ -219,7 +220,8 @@ export class SQLiteEditorProvider implements vscode.CustomReadonlyEditorProvider
         case 'saveBlobToFile': {
           const blobResult = executor.getBlobData(message.table, message.primaryKey, message.column);
           const ext = mimeToExtension(blobResult.mimeType);
-          const defaultUri = vscode.Uri.file(message.suggestedName + ext);
+          const dbDir = vscode.Uri.file(path.dirname(dbPath));
+          const defaultUri = vscode.Uri.joinPath(dbDir, message.suggestedName + ext);
           const uri = await vscode.window.showSaveDialog({
             defaultUri,
             filters: { 'All Files': ['*'] },
@@ -269,7 +271,7 @@ export class SQLiteEditorProvider implements vscode.CustomReadonlyEditorProvider
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}'; font-src ${webview.cspSource}; img-src data:;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}'; font-src ${webview.cspSource}; img-src ${webview.cspSource} data:;">
   <link rel="stylesheet" href="${styleUri}">
   <title>SQLite DB Explorer</title>
 </head>

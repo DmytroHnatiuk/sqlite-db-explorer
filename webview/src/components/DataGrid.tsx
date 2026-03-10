@@ -282,13 +282,14 @@ export function DataGrid() {
   const renderCell = (value: unknown, rowIndex: number, column: string) => {
     if (value === null) return <span className="datagrid__null">NULL</span>;
     if (value instanceof ArrayBuffer || (typeof value === 'object' && value !== null && 'type' in (value as any) && (value as any).type === 'Buffer')) {
+      if (!hasPk || !selectedTable) {
+        return <span className="datagrid__blob">[BLOB]</span>;
+      }
       const handleBlobClick = () => {
-        if (!tableData || !selectedTable) return;
+        if (!tableData) return;
         const row = tableData.rows[rowIndex] as Record<string, unknown>;
         const pk: Record<string, unknown> = {};
         for (const pkCol of pkColumns) pk[pkCol] = row[pkCol];
-        // Fallback to rowid if no PK
-        if (pkColumns.length === 0) pk['rowid'] = rowIndex;
         setBlobView({ table: selectedTable, primaryKey: pk, column });
       };
       return <span className="datagrid__blob datagrid__blob--clickable" onClick={handleBlobClick}>[BLOB]</span>;

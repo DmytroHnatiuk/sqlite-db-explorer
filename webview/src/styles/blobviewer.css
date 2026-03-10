@@ -104,6 +104,17 @@
   background: var(--vscode-editor-findMatchHighlightBackground, rgba(255, 200, 0, 0.3));
   border-radius: 2px;
 }
+.blob-viewer__hex-show-more {
+  display: block; width: 100%; margin-top: 8px;
+  background: var(--vscode-button-secondaryBackground, var(--vscode-toolbar-hoverBackground));
+  color: var(--vscode-button-secondaryForeground, var(--vscode-foreground));
+  border: 1px solid var(--vscode-panel-border);
+  padding: 6px 12px; border-radius: 3px;
+  cursor: pointer; font-size: 12px; text-align: center;
+}
+.blob-viewer__hex-show-more:hover {
+  background: var(--vscode-button-secondaryHoverBackground, var(--vscode-list-hoverBackground));
+}
 /* Info tab */
 .blob-viewer__info { padding: 12px; }
 .blob-viewer__info-table { border-collapse: collapse; }
