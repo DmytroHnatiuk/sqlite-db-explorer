@@ -1,9 +1,15 @@
 .sql-editor { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .sql-editor__input { display: flex; flex-direction: column; border-bottom: 1px solid var(--vscode-panel-border); }
-.sql-editor__textarea {
-  background: var(--vscode-editor-background); color: var(--vscode-editor-foreground);
-  border: none; padding: 12px; font-family: var(--vscode-editor-font-family);
-  font-size: var(--vscode-editor-font-size); resize: vertical; min-height: 120px;
+.sql-editor__cm {
+  min-height: 120px;
+  max-height: 300px;
+  overflow: auto;
+}
+.sql-editor__cm .cm-editor {
+  height: 100%;
+  outline: none;
+}
+.sql-editor__cm .cm-editor.cm-focused {
   outline: none;
 }
 .sql-editor__actions { display: flex; gap: 8px; padding: 6px 12px; background: var(--vscode-editorGroupHeader-tabsBackground); }
