@@ -83,9 +83,70 @@ export class QueryExecutor {
     }
   }
 
+  getBlobData(table: string, primaryKey: Record<string, unknown>, column: string): { data: Buffer; mimeType: string } {
+    const db = this.conn.getDb();
+
+    const pkEntries = Object.entries(primaryKey);
+    const whereClause = pkEntries.map(([col]) => `${quoteId(col)} = ?`).join(' AND ');
+    const params = pkEntries.map(([, val]) => val);
+
+    const sqlStr = `SELECT ${quoteId(column)} FROM ${quoteId(table)} WHERE ${whereClause} LIMIT 1`;
+    const row = db.prepare(sqlStr).get(...params) as Record<string, unknown> | undefined;
+
+    if (!row) throw new Error('Row not found');
+    const blob = row[column];
+    if (!(blob instanceof Buffer)) throw new Error('Column is not a BLOB');
+
+    return { data: blob, mimeType: detectMimeType(blob) };
+  }
+
   private getColumnNames(table: string): string[] {
     const db = this.conn.getDb();
     const cols = db.prepare(`PRAGMA table_info(${quoteId(table)})`).all() as { name: string }[];
     return cols.map(c => c.name);
   }
+}
+
+function detectMimeType(buffer: Buffer): string {
+  if (buffer.length < 4) return 'application/octet-stream';
+
+  // PNG
+  if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4E && buffer[3] === 0x47) {
+    return 'image/png';
+  }
+  // JPEG
+  if (buffer[0] === 0xFF && buffer[1] === 0xD8 && buffer[2] === 0xFF) {
+    return 'image/jpeg';
+  }
+  // GIF
+  if (buffer[0] === 0x47 && buffer[1] === 0x49 && buffer[2] === 0x46) {
+    return 'image/gif';
+  }
+  // WebP (RIFF....WEBP)
+  if (buffer.length >= 12 && buffer[0] === 0x52 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x46 &&
+      buffer[8] === 0x57 && buffer[9] === 0x45 && buffer[10] === 0x42 && buffer[11] === 0x50) {
+    return 'image/webp';
+  }
+  // SVG (starts with < and contains <svg)
+  const textStart = buffer.subarray(0, Math.min(buffer.length, 256)).toString('utf-8');
+  if (textStart.trim().startsWith('<') && textStart.includes('<svg')) {
+    return 'image/svg+xml';
+  }
+  // PDF
+  if (buffer[0] === 0x25 && buffer[1] === 0x50 && buffer[2] === 0x44 && buffer[3] === 0x46) {
+    return 'application/pdf';
+  }
+
+  // Try to detect text content
+  try {
+    const text = buffer.toString('utf-8');
+    if (!text.includes('\uFFFD')) {
+      const trimmed = text.trim();
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) return 'application/json';
+      if (trimmed.startsWith('<?xml') || trimmed.startsWith('<')) return 'application/xml';
+      return 'text/plain';
+    }
+  } catch { /* not text */ }
+
+  return 'application/octet-stream';
 }
