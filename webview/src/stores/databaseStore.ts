@@ -78,3 +78,13 @@ export const useDatabaseStore = create<DatabaseState>((set) => ({
   setLoading: (loading) => set({ loading }),
   setError: (error) => set({ error, loading: false }),
 }));
+
+/** Build schema map for CodeMirror SQL autocomplete: { tableName: [columnNames] } */
+export function getSchemaMap(): Record<string, string[]> {
+  const { tables } = useDatabaseStore.getState();
+  const schema: Record<string, string[]> = {};
+  for (const table of tables) {
+    schema[table.name] = table.columns.map(c => c.name);
+  }
+  return schema;
+}
