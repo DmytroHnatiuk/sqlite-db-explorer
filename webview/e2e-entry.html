@@ -1,0 +1,54 @@
+<!-- webview/e2e-entry.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SQLite DB Explorer - E2E</title>
+</head>
+<body>
+  <div id="root"></div>
+  <!-- Plain <script> (not module) runs synchronously BEFORE any ES module evaluation.
+       This guarantees acquireVsCodeApi is defined before useExtension.ts calls it at module scope. -->
+  <script>
+    (function() {
+      var state = { current: undefined };
+      var messages = [];
+
+      window.__vscodeMock = {
+        messages: messages,
+        clearMessages: function() { messages.length = 0; },
+        getMessages: function() { return messages.slice(); },
+        getLastMessage: function() { return messages[messages.length - 1]; },
+        getMessagesByType: function(type) { return messages.filter(function(m) { return m.type === type; }); },
+        waitForMessage: function(type, timeoutMs) {
+          timeoutMs = timeoutMs || 3000;
+          return new Promise(function(resolve, reject) {
+            var existing = messages.find(function(m) { return m.type === type; });
+            if (existing) { resolve(existing); return; }
+            var timer = setTimeout(function() { reject(new Error('Timeout: ' + type)); }, timeoutMs);
+            var interval = setInterval(function() {
+              var msg = messages.find(function(m) { return m.type === type; });
+              if (msg) { clearInterval(interval); clearTimeout(timer); resolve(msg); }
+            }, 50);
+          });
+        },
+        injectMessage: function(message) {
+          window.dispatchEvent(new MessageEvent('message', { data: message }));
+        },
+        setState: function(s) { state.current = s; },
+        getState: function() { return state.current; },
+      };
+
+      window.acquireVsCodeApi = function() {
+        return {
+          postMessage: function(message) { messages.push(message); },
+          getState: function() { return state.current; },
+          setState: function(s) { state.current = s; },
+        };
+      };
+    })();
+  </script>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>
