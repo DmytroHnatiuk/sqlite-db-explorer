@@ -101,6 +101,6 @@ test.describe('SQL Editor', () => {
     await page.keyboard.type('SELECT 1');
     await page.click('button:has-text("Execute")');
     await injectMessage(page, queryResultPayload);
-    await expect(page.locator('select option:has-text("History")')).toBeVisible();
+    await expect(page.locator('.sql-editor__actions select.datagrid__page-size')).toBeVisible();
   });
 });

@@ -52,32 +52,52 @@ test.describe('BLOB Viewer Modal', () => {
 
   test('image preview for image MIME type', async ({ page }) => {
     await page.click('.datagrid__blob--clickable');
-    await injectMessage(page, blobDataPayload);
+    const requestId = await page.evaluate(() => {
+      const msgs = (window as any).__vscodeMock.getMessagesByType('getBlobData');
+      return msgs[msgs.length - 1]?.requestId;
+    });
+    await injectMessage(page, { ...blobDataPayload, requestId });
     await expect(page.locator('.blob-viewer__image')).toBeVisible();
   });
 
   test('"No preview available" for unknown MIME', async ({ page }) => {
     await page.click('.datagrid__blob--clickable');
-    await injectMessage(page, blobDataUnknownMime);
+    const requestId = await page.evaluate(() => {
+      const msgs = (window as any).__vscodeMock.getMessagesByType('getBlobData');
+      return msgs[msgs.length - 1]?.requestId;
+    });
+    await injectMessage(page, { ...blobDataUnknownMime, requestId });
     await expect(page.locator('.blob-viewer__no-preview')).toContainText('No preview available');
   });
 
   test('text preview for text MIME type', async ({ page }) => {
     await page.click('.datagrid__blob--clickable');
-    await injectMessage(page, blobDataText);
+    const requestId = await page.evaluate(() => {
+      const msgs = (window as any).__vscodeMock.getMessagesByType('getBlobData');
+      return msgs[msgs.length - 1]?.requestId;
+    });
+    await injectMessage(page, { ...blobDataText, requestId });
     await expect(page.locator('.blob-viewer__text')).toBeVisible();
   });
 
   test('Hex tab shows hex dump', async ({ page }) => {
     await page.click('.datagrid__blob--clickable');
-    await injectMessage(page, blobDataPayload);
+    const requestId = await page.evaluate(() => {
+      const msgs = (window as any).__vscodeMock.getMessagesByType('getBlobData');
+      return msgs[msgs.length - 1]?.requestId;
+    });
+    await injectMessage(page, { ...blobDataPayload, requestId });
     await page.click('.blob-viewer__tab:has-text("Hex")');
     await expect(page.locator('.blob-viewer__hex')).toBeVisible();
   });
 
   test('Info tab shows metadata', async ({ page }) => {
     await page.click('.datagrid__blob--clickable');
-    await injectMessage(page, blobDataPayload);
+    const requestId = await page.evaluate(() => {
+      const msgs = (window as any).__vscodeMock.getMessagesByType('getBlobData');
+      return msgs[msgs.length - 1]?.requestId;
+    });
+    await injectMessage(page, { ...blobDataPayload, requestId });
     await page.click('.blob-viewer__tab:has-text("Info")');
     await expect(page.locator('.blob-viewer__info')).toBeVisible();
     await expect(page.locator('.blob-viewer__info')).toContainText('image/png');
@@ -86,7 +106,11 @@ test.describe('BLOB Viewer Modal', () => {
 
   test('Save to file button sends message', async ({ page }) => {
     await page.click('.datagrid__blob--clickable');
-    await injectMessage(page, blobDataPayload);
+    const requestId = await page.evaluate(() => {
+      const msgs = (window as any).__vscodeMock.getMessagesByType('getBlobData');
+      return msgs[msgs.length - 1]?.requestId;
+    });
+    await injectMessage(page, { ...blobDataPayload, requestId });
     await clearMessages(page);
     await page.click('.blob-viewer__save');
     await page.waitForTimeout(200);

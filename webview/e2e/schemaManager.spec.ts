@@ -20,24 +20,24 @@ test.describe('Schema Manager', () => {
   });
 
   test('table card shows columns', async ({ page }) => {
-    const actorCard = page.locator('.schema__card:has-text("actor")');
+    const actorCard = page.locator('.schema__card:has(.schema__card-body):has-text("actor")');
     await expect(actorCard.locator('.schema__cell--name:has-text("actor_id")')).toBeVisible();
     await expect(actorCard.locator('.schema__cell--name:has-text("first_name")')).toBeVisible();
   });
 
   test('PK badge shown on PK columns', async ({ page }) => {
-    const actorCard = page.locator('.schema__card:has-text("actor")');
+    const actorCard = page.locator('.schema__card:has(.schema__card-body):has-text("actor")');
     await expect(actorCard.locator('.schema__badge--pk')).toBeVisible();
   });
 
   test('NOT NULL badge shown', async ({ page }) => {
-    const actorCard = page.locator('.schema__card:has-text("actor")');
-    await expect(actorCard.locator('.schema__badge--nn')).toBeVisible();
+    const actorCard = page.locator('.schema__card:has(.schema__card-body):has-text("actor")');
+    await expect(actorCard.locator('.schema__badge--nn').first()).toBeVisible();
   });
 
   test('UNIQUE badge shown on unique indexes', async ({ page }) => {
-    const filmCard = page.locator('.schema__card:has-text("film")');
-    await expect(filmCard.locator('.schema__badge--uq')).toBeVisible();
+    const filmCard = page.locator('.schema__card:has(.schema__card-body):has-text("film")');
+    await expect(filmCard.locator('.schema__badge--uq').first()).toBeVisible();
   });
 
   test('Views section renders', async ({ page }) => {
@@ -50,7 +50,7 @@ test.describe('Schema Manager', () => {
 
   test('Drop table requires confirmation', async ({ page }) => {
     await page.evaluate(() => { (window as any).__confirmResult = false; window.confirm = () => (window as any).__confirmResult; });
-    await page.locator('.schema__card:has-text("actor") .schema__btn--danger').click();
+    await page.locator('.schema__card:has(.schema__card-body):has-text("actor") .schema__btn--danger').click();
     const msgs = await getMessagesByType(page, 'dropTable');
     expect(msgs.length).toBe(0);
   });
@@ -58,7 +58,7 @@ test.describe('Schema Manager', () => {
   test('Drop table sends message on confirm', async ({ page }) => {
     await page.evaluate(() => { window.confirm = () => true; });
     await clearMessages(page);
-    await page.locator('.schema__card:has-text("actor") .schema__btn--danger').click();
+    await page.locator('.schema__card:has(.schema__card-body):has-text("actor") .schema__btn--danger').click();
     await page.waitForTimeout(200);
     const msgs = await getMessagesByType(page, 'dropTable');
     expect(msgs.length).toBe(1);
@@ -111,7 +111,7 @@ test.describe('Schema Manager', () => {
   test('Create button sends createTable', async ({ page }) => {
     await page.click('.schema__btn:has-text("New Table")');
     await page.fill('.schema__input--wide', 'test_table');
-    await page.locator('.schema__form-row .schema__input').first().fill('id');
+    await page.locator('.schema__form-row .schema__input:not(.schema__input--wide)').first().fill('id');
     await clearMessages(page);
     await page.click('.schema__dialog-actions button:has-text("Create Table")');
     await page.waitForTimeout(200);

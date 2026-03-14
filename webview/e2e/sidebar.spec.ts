@@ -20,9 +20,10 @@ test.describe('Sidebar Navigation', () => {
   });
 
   test('lists all table names', async ({ page }) => {
-    await expect(page.locator('.sidebar__item:has-text("actor")')).toBeVisible();
-    await expect(page.locator('.sidebar__item:has-text("film")')).toBeVisible();
-    await expect(page.locator('.sidebar__item:has-text("category")')).toBeVisible();
+    const tablesSection = page.locator('.sidebar__section').first();
+    await expect(tablesSection.locator('.sidebar__item:has-text("actor")')).toBeVisible();
+    await expect(tablesSection.locator('.sidebar__item:has-text("film")')).toBeVisible();
+    await expect(tablesSection.locator('.sidebar__item:has-text("category")')).toBeVisible();
   });
 
   test('lists all view names', async ({ page }) => {
@@ -36,18 +37,18 @@ test.describe('Sidebar Navigation', () => {
   });
 
   test('shows row count next to tables', async ({ page }) => {
-    const actorItem = page.locator('.sidebar__item:has-text("actor")');
+    const actorItem = page.locator('.sidebar__item[role="treeitem"]:has-text("actor")');
     await expect(actorItem).toContainText('200');
   });
 
   test('clicking a table selects it', async ({ page }) => {
-    await page.click('.sidebar__item:has-text("actor")');
+    await page.click('.sidebar__item[role="treeitem"]:has-text("actor")');
     await expect(page.locator('.sidebar__item--active')).toContainText('actor');
   });
 
   test('clicking a table loads its data', async ({ page }) => {
     await clearMessages(page);
-    await page.click('.sidebar__item:has-text("actor")');
+    await page.click('.sidebar__item[role="treeitem"]:has-text("actor")');
     await page.waitForTimeout(300);
     const msgs = await getMessagesByType(page, 'getTableData');
     expect(msgs.length).toBeGreaterThanOrEqual(1);
@@ -57,7 +58,7 @@ test.describe('Sidebar Navigation', () => {
   test('clicking a table switches to Data view', async ({ page }) => {
     await page.click('button:has-text("SQL")');
     await expect(page.locator('.sql-editor')).toBeVisible();
-    await page.click('.sidebar__item:has-text("actor")');
+    await page.click('.sidebar__item[role="treeitem"]:has-text("actor")');
     await expect(page.locator('.toolbar__btn--active')).toContainText('Data');
   });
 
@@ -67,9 +68,9 @@ test.describe('Sidebar Navigation', () => {
   });
 
   test('collapsing Tables section hides items', async ({ page }) => {
-    await expect(page.locator('.sidebar__item:has-text("actor")')).toBeVisible();
+    await expect(page.locator('.sidebar__item[role="treeitem"]:has-text("actor")')).toBeVisible();
     await page.click('.sidebar__header:has-text("Tables")');
-    await expect(page.locator('.sidebar__item:has-text("actor")')).not.toBeVisible();
+    await expect(page.locator('.sidebar__item[role="treeitem"]:has-text("actor")')).not.toBeVisible();
   });
 
   test('collapsing Views section hides items', async ({ page }) => {
@@ -101,7 +102,7 @@ test.describe('Sidebar Navigation', () => {
   });
 
   test('keyboard navigation works', async ({ page }) => {
-    const actorItem = page.locator('.sidebar__item:has-text("actor")');
+    const actorItem = page.locator('.sidebar__item[role="treeitem"]:has-text("actor")');
     await actorItem.focus();
     await actorItem.press('Enter');
     await expect(page.locator('.sidebar__item--active')).toContainText('actor');

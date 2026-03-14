@@ -44,10 +44,14 @@ test.describe('Error States & Edge Cases', () => {
     const updatedSchema = {
       ...sakilaSchema,
       tables: [sakilaSchema.tables[0]],
+      indexes: [],
+      foreignKeys: [],
     };
     await injectMessage(page, updatedSchema);
-    const tableItems = page.locator('.sidebar__item:has-text("actor")');
+    const tableItems = page.locator('.sidebar__item[role="treeitem"]:has-text("actor")');
     await expect(tableItems).toBeVisible();
+    // The updated schema only has 1 table, so film/category should no longer exist
+    await expect(page.locator('.sidebar__item[role="treeitem"]:has-text("film")')).not.toBeVisible();
   });
 
   test('rowsUpdated triggers data refetch', async ({ page }) => {
