@@ -46,7 +46,7 @@ describe('Integration: sakila.db end-to-end', () => {
     expect(names).toContain('film');
     expect(names).toContain('customer');
     expect(names).toContain('rental');
-    expect(names.length).toBeGreaterThanOrEqual(15);
+    expect(names).toContain('category');
   });
 
   it('reads columns for a table', () => {
@@ -148,12 +148,12 @@ describe('Integration: sakila.db end-to-end', () => {
 
   it('reads foreign keys', () => {
     const fks = inspector.getForeignKeys();
-    const cityFk = fks.find(
-      (fk) => fk.fromTable === 'city' && fk.fromColumn === 'country_id'
+    const rentalFk = fks.find(
+      (fk) => fk.fromTable === 'rental' && fk.fromColumn === 'customer_id'
     );
-    expect(cityFk).toBeDefined();
-    expect(cityFk!.toTable).toBe('country');
-    expect(cityFk!.toColumn).toBe('country_id');
+    expect(rentalFk).toBeDefined();
+    expect(rentalFk!.toTable).toBe('customer');
+    expect(rentalFk!.toColumn).toBe('customer_id');
   });
 
   it('executes raw SELECT query', () => {

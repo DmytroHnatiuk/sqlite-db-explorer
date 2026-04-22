@@ -1,11 +1,12 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Toolbar } from './components/Toolbar';
 import { Sidebar } from './components/Sidebar';
 import { DataGrid } from './components/DataGrid';
-import { SqlEditor } from './components/SqlEditor';
 import { SchemaManager } from './components/SchemaManager';
 import { ERDiagram } from './components/ERDiagram';
+
+const SqlEditor = lazy(() => import('./components/SqlEditor').then(m => ({ default: m.SqlEditor })));
 import { useDatabaseStore } from './stores/databaseStore';
 import { useExtensionMessage, sendMessage } from './hooks/useExtension';
 import './styles/app.css';
@@ -62,7 +63,11 @@ export function App() {
             <div className="content__empty">Select a table from the sidebar</div>
           )}
           {viewMode === 'data' && selectedTable && <DataGrid />}
-          {viewMode === 'sql' && <SqlEditor />}
+          {viewMode === 'sql' && (
+            <Suspense fallback={<div className="content__empty">Loading SQL editor…</div>}>
+              <SqlEditor />
+            </Suspense>
+          )}
           {viewMode === 'schema' && <SchemaManager />}
           {viewMode === 'er-diagram' && <ERDiagram />}
         </div>

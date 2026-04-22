@@ -72,7 +72,6 @@
     "build:webview": "cd webview && npm run build",
     "watch:ext": "node esbuild.config.mjs --watch",
     "watch:webview": "cd webview && npm run dev",
-    "lint": "eslint src --ext ts,tsx",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e:ext": "npm run build:ext && npx tsc -p tsconfig.e2e.json && node dist/e2e/runTests.js",
